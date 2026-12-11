@@ -35,6 +35,12 @@ Its colour comes from the language you use the most. Team TypeScript blue or tea
 
 <p align="center"><img src="examples/species.svg" alt="Codlings coloured after twelve programming languages" width="100%"></p>
 
+## 🧬 Every codling is unique
+
+When it hatches, your codling rolls its own DNA: a **pattern** (plain, striped, spotted, shaded or two-tone), **fins** (classic, forked, spiky or round), **eyes** (classic, sparkly, sleepy or lashes) and a **mouth** (classic, smile or pout). That's 240 looks, times your language colour. It keeps them for life, and its card shows what it got.
+
+<p align="center"><img src="examples/dna.svg" alt="Twelve codlings, each with its own pattern, fins, eyes and mouth, including an albino and a rainbow one" width="100%"></p>
+
 ## 💀 It can die (sorry)
 
 Stop coding and it gets hungry. After **14 days** without a single contribution, it floats belly-up. A few days later, it gets a gravestone on your profile for everyone to see.
@@ -45,9 +51,15 @@ Stop coding and it gets hungry. After **14 days** without a single contribution,
 
 Contribute again and **a new egg is laid**. Your codling keeps count of the generations, so everyone knows how many came before. 🪦
 
-## ✨ Some are shiny
+## ✨ Some are rare
 
-About **one egg in 64** hatches golden. You can't choose, and you can't reroll. If you get one, [show it off](https://github.com/BryanB-Dev/codling/issues/new?template=show-off.yml).
+| Rarity | Odds | Looks |
+|---|---|---|
+| ✦ **Shiny** | 1 in 64 | Golden, with sparkles |
+| ✦ **Albino** | 1 in 256 | White, with red eyes |
+| ✦ **Rainbow** | 1 in 512 | Every colour at once |
+
+You can't choose, and you can't reroll: it's decided when the egg is laid. If you get one, [show it off](https://github.com/BryanB-Dev/codling/issues/new?template=show-off.yml).
 
 <p align="center">
 <picture>

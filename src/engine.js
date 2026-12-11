@@ -1,5 +1,6 @@
 import { addDays, diffDays } from "./dates.js";
-import { dynastyName, isShiny, nameFor } from "./names.js";
+import { dynastyName, nameFor } from "./names.js";
+import { dnaFor } from "./dna.js";
 
 /** Growth stages, by contributions eaten since hatching. */
 export const STAGES = [
@@ -93,7 +94,8 @@ export function simulate({ user, start, today, contributions, starveDays = 14, n
     user,
     generation,
     name: died ? graves[graves.length - 1].name : dynastyName(baseFor(generation, born), bases),
-    shiny: isShiny(user, born),
+    dna: dnaFor(user, born),
+    shiny: dnaFor(user, born).rarity === "shiny",
     born,
     ageDays: diffDays(born, today),
     xp,
