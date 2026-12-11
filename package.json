@@ -1,6 +1,6 @@
 {
   "name": "codling",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "description": "A tiny pixel fish that lives in your GitHub profile README and eats your contributions.",
   "type": "module",
