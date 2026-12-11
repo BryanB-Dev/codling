@@ -1,0 +1,85 @@
+name: wall
+# Builds the wall of codlings and publishes it on GitHub Pages.
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  issues:
+    types: [opened, edited, labeled, unlabeled, reopened]
+  push:
+    branches: [main]
+    paths: ["wall/**", "src/**", "examples/banner.svg"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  issues: write
+
+concurrency:
+  group: wall
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Only wall and show-off issues rebuild the wall.
+    if: >-
+      github.event_name != 'issues' ||
+      contains(github.event.issue.labels.*.name, 'wall') ||
+      contains(github.event.issue.labels.*.name, 'show-off') ||
+      startsWith(github.event.issue.title, 'Wall:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build the wall
+        run: node wall/build.js
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Keep the note for the issue
+        if: github.event_name == 'issues'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wall-report
+          path: |
+            wall-report.md
+            wall-status
+          if-no-files-found: ignore
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  reply:
+    # Tells whoever opened a wall issue whether their codling made it.
+    needs: deploy
+    if: github.event_name == 'issues' && github.event.action == 'opened'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: wall-report
+        continue-on-error: true
+      - name: Reply on the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          [ -f wall-report.md ] || exit 0
+          gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file wall-report.md
+          labels=$(gh issue view "$NUMBER" --repo "$GITHUB_REPOSITORY" --json labels -q '.labels[].name')
+          if [ "$(cat wall-status 2>/dev/null)" = "ok" ] && printf '%s\n' "$labels" | grep -qx wall; then
+            gh issue close "$NUMBER" --repo "$GITHUB_REPOSITORY" --reason completed
+          fi

@@ -12,7 +12,7 @@
 
 **You commit → it eats.** **You stop → it gets hungry.** **14 days → 💀**
 
-[**🥚 Adopt yours in 2 minutes**](#-adopt-one-in-2-minutes) · [**👀 See one live**](https://github.com/BryanB-Dev) · [**✨ Show off yours**](https://github.com/BryanB-Dev/codling/issues/new?template=show-off.yml)
+[**🥚 Adopt yours in 2 minutes**](#-adopt-one-in-2-minutes) · [**🧱 The wall of codlings**](https://bryanb-dev.github.io/codling/) · [**✨ Show off yours**](https://github.com/BryanB-Dev/codling/issues/new?template=show-off.yml)
 
 <br>
 
@@ -131,6 +131,12 @@ jobs:
 
 Done. Now keep it alive. 🐟
 
+## 🧱 The wall of codlings
+
+Every codling whose owner signed up swims on **[the wall](https://bryanb-dev.github.io/codling/)**. Sort them by size, age or generations, and find the rare ones.
+
+Want yours there? [**Add my codling to the wall**](https://github.com/BryanB-Dev/codling/issues/new?template=wall.yml). The wall refreshes every 6 hours.
+
 ## ⚙️ Options
 
 | Input | Default | What it does |
@@ -203,7 +209,7 @@ No, it's gone. But your next contribution lays a new egg, and the generation cou
 - [ ] More species and rare variants
 - [ ] Night-owl mood if you commit at 3 a.m.
 - [ ] Hats and decorations you unlock with milestones
-- [ ] A wall of everyone's codlings
+- [x] A wall of everyone's codlings
 
 Got an idea? [Open one here](https://github.com/BryanB-Dev/codling/issues/new?template=idea.yml). Pixel artists are very welcome.
 
