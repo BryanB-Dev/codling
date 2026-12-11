@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Your codling must already live in your profile repository (the codling action has run at least once).
+        Your codling must already live in your profile repository (the codling action has run at least once). Open this issue from your own account: you can only add your own codling.
         The wall reads its public `state.json` every 6 hours. Want to leave the wall later? Comment on this issue and it will be hidden.
   - type: input
     id: username

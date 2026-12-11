@@ -33,9 +33,12 @@ export function cleanPath(raw = "") {
   return value;
 }
 
+const MAINTAINERS = ["OWNER", "MEMBER", "COLLABORATOR"];
+
 /**
  * The entry an issue asks for, or null when it isn't a wall request.
  * Wall issues come from the "wall" form; show-off issues count too.
+ * An issue opened by someone else comes back with an `error`.
  */
 export function entryFromIssue(issue) {
   const labels = (issue.labels ?? []).map((l) => (typeof l === "string" ? l : l.name));
@@ -51,5 +54,10 @@ export function entryFromIssue(issue) {
   if (!user) return null;
   const path = cleanPath(s["folder (only if you changed `path`)"] ?? "");
   if (!path) return null;
+  // Only you can put your codling on the wall (or the maintainers, for you).
+  const author = issue.user?.login ?? "";
+  if (author.toLowerCase() !== user.toLowerCase() && !MAINTAINERS.includes(issue.author_association)) {
+    return { user, path, issue: issue.number, error: `only @${user} can add their own codling to the wall. Open the issue from their account` };
+  }
   return { user, path, issue: issue.number };
 }
