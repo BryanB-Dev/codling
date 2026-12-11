@@ -1,5 +1,7 @@
-import { SPRITES, STONE, spriteSize } from "./sprites.js";
+import { DECOR, DECOR_COLORS, SPRITES, STONE, spriteSize } from "./sprites.js";
 import { fishPalette, SHINY_COLOR } from "./palette.js";
+import { sceneFor } from "./seasons.js";
+import { diffDays } from "./dates.js";
 
 const W = 480;
 const H = 190;
@@ -18,7 +20,19 @@ const THEMES = {
   },
 };
 
+const SEASON_WATER = {
+  light: {
+    winter: ["#c4e9ff", "#4a8fc4"], spring: ["#9be9dc", "#2f9cb5"],
+    summer: ["#7fdcff", "#1f8ad4"], autumn: ["#b8dbe0", "#3d7f96"],
+  },
+  dark: {
+    winter: ["#2a5f85", "#0f2b44"], spring: ["#1f6a6f", "#0b2f38"],
+    summer: ["#1f5f8f", "#0b2944"], autumn: ["#2f5866", "#0f2730"],
+  },
+};
+
 const FOOD = "#ff9f43";
+const FLOOR = TANK.y + TANK.h - SAND;
 
 const MOOD_TEXT = {
   egg: (p) => {
@@ -26,7 +40,7 @@ const MOOD_TEXT = {
     return `Hatches in ${left} contribution${left === 1 ? "" : "s"}`;
   },
   happy: () => "Happy and well fed",
-  thriving: (p) => `Thriving! ${p.recent} contributions this week`,
+  thriving: (p) => `Thriving! ${p.recent} meals this week`,
   peckish: () => "A little peckish",
   hungry: (p) => `Hungry… last fed ${p.hunger} days ago`,
   starving: (p) => {
@@ -40,7 +54,7 @@ const MOOD_TEXT = {
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Turns a sprite into rects, merging runs of the same colour. */
-export function pixels(rows, palette, { skip = "" } = {}) {
+export function pixels(rows, palette, { skip = "", px = PX } = {}) {
   let out = "";
   rows.forEach((row, y) => {
     let x = 0;
@@ -49,7 +63,7 @@ export function pixels(rows, palette, { skip = "" } = {}) {
       let run = 1;
       while (row[x + run] === ch) run++;
       if (ch !== "." && !skip.includes(ch) && palette[ch]) {
-        out += `<rect x="${x * PX}" y="${y * PX}" width="${run * PX}" height="${PX}" fill="${palette[ch]}"/>`;
+        out += `<rect x="${x * px}" y="${y * px}" width="${run * px}" height="${px}" fill="${palette[ch]}"/>`;
       }
       x += run;
     }
@@ -106,15 +120,99 @@ function seaweed(x, height, delay) {
   return `<g transform="translate(${x} ${TANK.y + TANK.h - SAND + 4})"><g class="weed" style="animation-delay:${delay}s">${rects}</g></g>`;
 }
 
-function sand(t) {
-  const top = TANK.y + TANK.h - SAND;
+function sand(t, scene) {
+  const top = FLOOR;
   const pebbles = [[22, 8], [58, 14], [96, 6], [140, 12], [166, 7]]
     .map(([x, y]) => `<rect x="${TANK.x + x}" y="${top + y}" width="${PX * 2}" height="${PX}" fill="${t.sandDark}"/>`)
     .join("");
-  return `<rect x="${TANK.x}" y="${top}" width="${TANK.w}" height="${SAND}" fill="${t.sand}"/>${pebbles}`;
+  let s = `<rect x="${TANK.x}" y="${top}" width="${TANK.w}" height="${SAND}" fill="${t.sand}"/>${pebbles}`;
+  if (scene.season === "winter") {
+    s += `<rect x="${TANK.x}" y="${top - 2}" width="${TANK.w}" height="7" fill="${t.snow}"/>`;
+    s += [[30, 5], [74, 5], [118, 5], [150, 5]].map(([x, y]) => `<rect x="${TANK.x + x}" y="${top + y}" width="${PX * 3}" height="3" fill="${t.snow}"/>`).join("");
+  } else if (scene.season === "summer") {
+    s += decor("starfish", TANK.x + 112, top + 4, 3) + decor("shell", TANK.x + 66, top + 8, 3);
+  } else if (scene.season === "spring") {
+    s += decor("flower", TANK.x + 44, top - 10, 3) + decor("flower", TANK.x + 140, top - 8, 3);
+  } else if (scene.season === "autumn") {
+    s += [[40, 6, "#d9480f"], [96, 12, "#e67700"], [130, 4, "#a63c06"]]
+      .map(([x, y, c]) => `<rect x="${TANK.x + x}" y="${top + y}" width="8" height="4" fill="${c}"/>`).join("");
+  }
+  return s;
 }
 
-function creature(pet, palette) {
+function decor(name, x, y, px) {
+  return `<g transform="translate(${x} ${y})">${pixels(DECOR[name], DECOR_COLORS[name], { px })}</g>`;
+}
+
+/** Falling snow, petals or leaves, and summer light rays. */
+function particles(scene) {
+  if (scene.season === "summer") {
+    return [[30, 0], [90, 1.3], [150, 2.6]]
+      .map(([x, d]) => `<polygon class="ray" style="animation-delay:${d}s" points="${TANK.x + x - 8},${TANK.y} ${TANK.x + x + 8},${TANK.y} ${TANK.x + x + 30},${FLOOR} ${TANK.x + x + 6},${FLOOR}" fill="#ffffff"/>`)
+      .join("");
+  }
+  const kinds = {
+    winter: { cls: "flake", colors: ["#ffffff"], w: 3, h: 3 },
+    spring: { cls: "petal", colors: ["#ffb3c6", "#ffc8dd", "#ff8fab"], w: 5, h: 3 },
+    autumn: { cls: "leaf", colors: ["#e67700", "#d9480f", "#f59f00", "#a63c06"], w: 6, h: 4 },
+  };
+  const k = kinds[scene.season];
+  if (!k) return "";
+  const spots = [[12, 0], [34, 3.1], [52, 1.4], [70, 5.2], [88, 2.2], [104, 6.3], [122, 0.7], [140, 4.1], [158, 2.9], [170, 5.8]];
+  return spots
+    .map(([x, d], i) => `<rect class="${k.cls}" style="animation-delay:-${d}s" x="${TANK.x + x}" y="${TANK.y - 6}" width="${k.w}" height="${k.h}" fill="${k.colors[i % k.colors.length]}"/>`)
+    .join("");
+}
+
+/** Christmas lights, New Year fireworks, a tree or a birthday cake. */
+function festivities(scene) {
+  let s = "";
+  if (scene.holiday === "christmas") {
+    const colors = ["#e5383b", "#ffd23f", "#3fb950", "#4ea8de"];
+    const y0 = TANK.y + 6;
+    s += `<path d="M${TANK.x} ${y0}Q${TANK.x + TANK.w / 4} ${y0 + 22} ${TANK.x + TANK.w / 2} ${y0}Q${TANK.x + (3 * TANK.w) / 4} ${y0 + 22} ${TANK.x + TANK.w} ${y0}" fill="none" stroke="#1b4332" stroke-width="2"/>`;
+    for (let i = 1; i < 12; i++) {
+      const u = (i / 12) * 2;
+      const local = u % 1;
+      const x = TANK.x + (i / 12) * TANK.w;
+      const y = y0 + 22 * 2 * local * (1 - local) + 3;
+      s += `<circle class="bulb" style="animation-delay:${(i % 4) * 0.4}s" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${colors[i % 4]}"/>`;
+    }
+    s += decor("tree", TANK.x + TANK.w - 52, FLOOR - 52, 4);
+  }
+  if (scene.holiday === "newyear") {
+    [[48, 40, "#ffd23f", 0], [130, 30, "#ff5d8f", 0.9], [92, 62, "#4ea8de", 1.7]].forEach(([x, y, c, d]) => {
+      let dots = "";
+      for (let a = 0; a < 8; a++) {
+        const r = 14;
+        const ang = (a / 8) * Math.PI * 2;
+        dots += `<rect x="${(x + Math.cos(ang) * r - 1.5).toFixed(1)}" y="${(y + Math.sin(ang) * r - 1.5).toFixed(1)}" width="3" height="3" fill="${c}"/>`;
+      }
+      s += `<g class="burst" style="animation-delay:${d}s" transform="translate(${TANK.x} ${TANK.y})">${dots}</g>`;
+    });
+  }
+  if (scene.cake) {
+    s += `<g transform="translate(${TANK.x + 50} ${FLOOR - 26})">${pixels(DECOR.cake, DECOR_COLORS.cake, { px: 4 })}</g>`;
+  }
+  return s;
+}
+
+/** A hat that sits on the codling's head, above its eye. */
+function hat(pet, kind) {
+  const rows = SPRITES[pet.stage];
+  const eye = bounds(rows, "we");
+  const col = Math.floor((eye.x + eye.w / 2) / PX);
+  let top = 0;
+  while (top < rows.length && (rows[top][col] ?? ".") === ".") top++;
+  const px = pet.stage === "fry" ? 3 : 4;
+  const sprite = DECOR[kind];
+  const { w, h } = spriteSize(sprite);
+  const x = eye.x + eye.w / 2 - (w * px) / 2 - px;
+  const y = top * PX - h * px + px;
+  return `<g transform="translate(${x} ${y})">${pixels(sprite, DECOR_COLORS[kind], { px })}</g>`;
+}
+
+function creature(pet, palette, scene) {
   const cx = TANK.x + TANK.w / 2;
   const floor = TANK.y + TANK.h - SAND;
 
@@ -153,7 +251,8 @@ function creature(pet, palette) {
     // Thought bubble with a food pellet.
     extra = `<g class="think"><circle cx="${sw + 2}" cy="-4" r="3" fill="#ffffff"/><circle cx="${sw + 10}" cy="-14" r="10" fill="#ffffff"/><rect x="${sw + 6}" y="-18" width="8" height="8" fill="${FOOD}"/></g>`;
   }
-  return `<g transform="translate(${x} ${y})"><g class="swim ${pace}"><g class="bob ${pace}">${fish(pet, palette)}</g></g>${extra}</g>`;
+  const topper = scene.hat ? hat(pet, scene.hat) : "";
+  return `<g transform="translate(${x} ${y})"><g class="swim ${pace}"><g class="bob ${pace}">${fish(pet, palette)}${topper}</g></g>${extra}</g>`;
 }
 
 function sparkles() {
@@ -164,7 +263,9 @@ function sparkles() {
     .join("");
 }
 
-function panel(pet, t) {
+const GREETABLE = ["happy", "thriving", "peckish"];
+
+function panel(pet, t, scene) {
   const x = TANK.x + TANK.w + 20;
   const barW = W - x - 20;
   let s = "";
@@ -194,7 +295,29 @@ function panel(pet, t) {
   const pw = Math.max(0, Math.min(1, pet.progress)) * barW;
   if (pw > 0) s += `<rect x="${x}" y="141" width="${pw.toFixed(1)}" height="8" rx="4" fill="#3fb950"/>`;
 
-  s += `<text x="${x}" y="172" class="mood">${esc(MOOD_TEXT[pet.mood](pet))}</text>`;
+  const mood = scene.greeting && GREETABLE.includes(pet.mood) ? scene.greeting : MOOD_TEXT[pet.mood](pet);
+  s += `<text x="${x}" y="172" class="mood">${esc(mood)}</text>`;
+  return s;
+}
+
+const MEMORIAL_H = 58;
+
+/** A row of little gravestones for the codlings that came before. */
+function memorial(graves) {
+  if (!graves.length) return "";
+  const y = H + 2;
+  let s = `<line x1="16" y1="${y - 4}" x2="${W - 16}" y2="${y - 4}" class="rule"/>`;
+  s += `<text x="16" y="${y + 12}" class="label">IN MEMORY OF</text>`;
+  const recent = [...graves].reverse();
+  const shown = recent.length > 4 ? recent.slice(0, 3) : recent;
+  shown.forEach((g, i) => {
+    const cx = 16 + i * 112;
+    const lived = diffDays(g.born, g.died);
+    s += `<g transform="translate(${cx} ${y + 20})" shape-rendering="crispEdges">${pixels(SPRITES.tombstone, STONE, { px: 2 })}</g>`;
+    s += `<text x="${cx + 30}" y="${y + 31}" class="gname">${esc(g.name)}</text>`;
+    s += `<text x="${cx + 30}" y="${y + 44}" class="small">Gen ${g.generation} · ${lived}d</text>`;
+  });
+  if (recent.length > 4) s += `<text x="${16 + 3 * 112}" y="${y + 37}" class="muted">+${recent.length - 3} more</text>`;
   return s;
 }
 
@@ -204,8 +327,13 @@ function panel(pet, t) {
  * @param {"light"|"dark"} [opts.theme]
  * @param {string} [opts.color]  base body colour
  */
-export function renderSVG(pet, { theme = "light", color = "#ff9f43" } = {}) {
-  const t = THEMES[theme] ?? THEMES.light;
+export function renderSVG(pet, { theme = "light", color = "#ff9f43", date, hemisphere = "north", seasons = true } = {}) {
+  const t = { ...(THEMES[theme] ?? THEMES.light) };
+  const scene = sceneFor(pet, { date, hemisphere, seasons });
+  if (scene.season) t.water = SEASON_WATER[theme === "dark" ? "dark" : "light"][scene.season];
+  t.snow = theme === "dark" ? "#c9d6e3" : "#f5f9ff";
+  const graves = pet.graves ?? [];
+  const height = graves.length ? H + MEMORIAL_H : H;
   const palette = fishPalette(pet.shiny ? SHINY_COLOR : color);
   const title = `${pet.name}, ${pet.user}'s codling`;
 
@@ -217,6 +345,9 @@ export function renderSVG(pet, { theme = "light", color = "#ff9f43" } = {}) {
     .label{font-size:10px;font-weight:700;letter-spacing:.08em;fill:${t.muted}}
     .mood{font-size:12px}
     .rip{font-size:11px;font-weight:700;fill:#2d333b}
+    .gname{font-size:12px;font-weight:700}
+    .small{font-size:10px;fill:${t.muted}}
+    .rule{stroke:${t.border}}
     .swim,.bob,.wobble,.weed,.drift,.think{transform-box:fill-box;transform-origin:center}
     .weed{transform-origin:bottom center;animation:sway 3s ease-in-out infinite alternate}
     .swim{animation:swim 9s ease-in-out infinite}
@@ -232,6 +363,12 @@ export function renderSVG(pet, { theme = "light", color = "#ff9f43" } = {}) {
     .blink{opacity:0;animation:blink 5s infinite}
     .bubble{opacity:0;animation:rise 5.5s linear infinite}
     .sparkle{opacity:0;animation:twinkle 2.8s ease-in-out infinite}
+    .flake{animation:fall 9s linear infinite}
+    .petal{transform-box:fill-box;transform-origin:center;animation:flutter 11s linear infinite}
+    .leaf{transform-box:fill-box;transform-origin:center;animation:flutter 13s linear infinite}
+    .ray{opacity:.06;animation:ray 4s ease-in-out infinite alternate}
+    .bulb{animation:bulb 1.6s steps(1) infinite}
+    .burst{transform-box:fill-box;transform-origin:center;opacity:0;animation:burst 2.6s ease-out infinite}
     @keyframes swim{0%{transform:translateX(-22px) scaleX(1)}45%{transform:translateX(22px) scaleX(1)}50%{transform:translateX(22px) scaleX(-1)}95%{transform:translateX(-22px) scaleX(-1)}100%{transform:translateX(-22px) scaleX(1)}}
     @keyframes bob{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
     @keyframes wobble{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-8deg)}80%{transform:rotate(8deg)}90%{transform:rotate(-4deg)}}
@@ -241,28 +378,35 @@ export function renderSVG(pet, { theme = "light", color = "#ff9f43" } = {}) {
     @keyframes blink{0%,94%,100%{opacity:0}96%{opacity:1}}
     @keyframes rise{0%{opacity:0;transform:translateY(0)}10%{opacity:1}85%{opacity:.8}100%{opacity:0;transform:translateY(-${TANK.h - SAND - 12}px)}}
     @keyframes twinkle{0%,100%{opacity:0}50%{opacity:1}}
-    @media (prefers-reduced-motion:reduce){*{animation:none!important}.blink,.bubble,.sparkle{opacity:0}}
+    @keyframes fall{0%{transform:translate(0,0);opacity:0}8%{opacity:.9}50%{transform:translate(5px,${(TANK.h - SAND) / 2}px)}92%{opacity:.9}100%{transform:translate(-3px,${TANK.h - SAND + 4}px);opacity:0}}
+    @keyframes flutter{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:1}25%{transform:translate(8px,${(TANK.h - SAND) / 4}px) rotate(90deg)}50%{transform:translate(-6px,${(TANK.h - SAND) / 2}px) rotate(180deg)}75%{transform:translate(7px,${(3 * (TANK.h - SAND)) / 4}px) rotate(270deg)}92%{opacity:1}100%{transform:translate(0,${TANK.h - SAND + 2}px) rotate(360deg);opacity:0}}
+    @keyframes ray{from{opacity:.04}to{opacity:.16}}
+    @keyframes bulb{0%{opacity:1}50%{opacity:.35}}
+    @keyframes burst{0%{transform:scale(.2);opacity:0}15%{opacity:1}70%{transform:scale(1.15);opacity:.9}100%{transform:scale(1.3);opacity:0}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}.blink,.bubble,.sparkle,.flake,.petal,.leaf,.burst{opacity:0}}
   `.replace(/\n\s*/g, "");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}" role="img" aria-label="${esc(title)}">
 <title>${esc(title)}</title>
 <style>${css}</style>
 <defs>
 <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.water[0]}"/><stop offset="1" stop-color="${t.water[1]}"/></linearGradient>
 <clipPath id="tank"><rect x="${TANK.x}" y="${TANK.y}" width="${TANK.w}" height="${TANK.h}" rx="10"/></clipPath>
 </defs>
-<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="12" fill="${t.bg}" stroke="${t.border}"/>
+<rect x=".5" y=".5" width="${W - 1}" height="${height - 1}" rx="12" fill="${t.bg}" stroke="${t.border}"/>
 <g clip-path="url(#tank)">
 <rect x="${TANK.x}" y="${TANK.y}" width="${TANK.w}" height="${TANK.h}" fill="url(#water)"/>
 <rect x="${TANK.x}" y="${TANK.y}" width="${TANK.w}" height="6" fill="#ffffff" opacity=".18"/>
-${sand(t)}
-${seaweed(TANK.x + 18, 12, 0)}${seaweed(TANK.x + 32, 8, 0.8)}${seaweed(TANK.x + TANK.w - 26, 10, 1.5)}
+${particles(scene)}
+${sand(t, scene)}
+${seaweed(TANK.x + 18, 12, 0)}${seaweed(TANK.x + 32, 8, 0.8)}${scene.holiday === "christmas" ? "" : seaweed(TANK.x + TANK.w - 26, 10, 1.5)}
 ${pet.alive ? bubbles() : ""}
-<g shape-rendering="crispEdges">${creature(pet, palette)}</g>
+<g shape-rendering="crispEdges">${festivities(scene)}${creature(pet, palette, scene)}</g>
 ${pet.shiny && pet.alive ? sparkles() : ""}
 </g>
 <rect x="${TANK.x}" y="${TANK.y}" width="${TANK.w}" height="${TANK.h}" rx="10" fill="none" stroke="${t.border}" stroke-width="2"/>
-${panel(pet, t)}
+${panel(pet, t, scene)}
+${memorial(graves)}
 </svg>
 `;
 }

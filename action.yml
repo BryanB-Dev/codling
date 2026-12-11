@@ -24,6 +24,14 @@ inputs:
   color:
     description: Body colour as a hex code. Defaults to the colour of your top language.
     required: false
+  seasons:
+    description: Decorate the tank for the seasons, holidays and birthdays.
+    required: false
+    default: "true"
+  hemisphere:
+    description: north or south, so that the seasons match yours.
+    required: false
+    default: north
   commit:
     description: Commit and push the updated tank.
     required: false

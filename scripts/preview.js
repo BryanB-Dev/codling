@@ -50,3 +50,36 @@ gallery += `<img src="../../examples/shiny.svg"><img src="../../examples/shiny-d
 
 mkdirSync("scripts/out", { recursive: true });
 writeFileSync("scripts/out/gallery.html", gallery);
+
+// Seasons and holidays, on the same juvenile.
+const seasonal = simulate({ user: "octo", start: addDays(TODAY, -40), today: TODAY, contributions: history(41, (i) => (i % 3 ? 3 : 0)) });
+const scenes = {
+  winter: "2027-02-10",
+  spring: "2027-04-20",
+  summer: "2027-07-15",
+  autumn: "2027-10-20",
+  christmas: "2026-12-11",
+  newyear: "2027-01-01",
+};
+let seasonsGallery = gallery.replace(/<img[\s\S]*$/, "");
+for (const [id, date] of Object.entries(scenes)) {
+  for (const theme of ["light", "dark"]) {
+    const file = `examples/season-${id}${theme === "dark" ? "-dark" : ""}.svg`;
+    writeFileSync(file, renderSVG(seasonal, { theme, color: LANGUAGE_COLORS.Rust, date }));
+    seasonsGallery += `<img src="../../${file}">`;
+  }
+}
+
+// A 100-day birthday, and a codling with a few ancestors in the memorial.
+const bday = simulate({ user: "octo", start: addDays(TODAY, -100), today: TODAY, contributions: history(101, () => 3) });
+writeFileSync("examples/birthday.svg", renderSVG(bday, { color: LANGUAGE_COLORS.Python, date: "2027-03-15" }));
+const reborn = simulate({
+  user: "octo", start: addDays(TODAY, -200), today: TODAY,
+  contributions: history(201, (i) => (i > 170 ? 3 : i > 150 ? 0 : i > 110 ? 2 : i > 90 ? 0 : i > 40 ? 3 : i > 20 ? 0 : 4)),
+});
+writeFileSync("examples/memorial.svg", renderSVG(reborn, { color: LANGUAGE_COLORS.Go, date: "2027-05-02" }));
+writeFileSync("examples/memorial-dark.svg", renderSVG(reborn, { theme: "dark", color: LANGUAGE_COLORS.Go, date: "2027-05-02" }));
+seasonsGallery += `<img src="../../examples/birthday.svg"><img src="../../examples/memorial.svg"><img src="../../examples/memorial-dark.svg"></body>`;
+writeFileSync("scripts/out/seasons.html", seasonsGallery);
+console.log(`birthday  → ${bday.name}, ${bday.ageDays} days`);
+console.log(`memorial  → ${reborn.name}, gen ${reborn.generation}, ${reborn.graves.length} graves`);

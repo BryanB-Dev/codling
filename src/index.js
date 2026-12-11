@@ -23,10 +23,13 @@ async function main() {
   const dir = input("path", "codling");
   const starveDays = Number(input("starve_days", "14"));
   const commit = input("commit", "true") === "true";
+  const seasons = input("seasons", "true") === "true";
+  const hemisphere = input("hemisphere", "north").toLowerCase();
 
   if (!user) throw new Error("No GitHub user: set the github_user input.");
   if (!token) throw new Error("No token: set the github_token input.");
   if (!Number.isInteger(starveDays) || starveDays < 3) throw new Error("starve_days must be a whole number of at least 3.");
+  if (!["north", "south"].includes(hemisphere)) throw new Error('hemisphere must be "north" or "south".');
 
   const statePath = join(dir, "state.json");
   const today = todayUTC();
@@ -47,8 +50,9 @@ async function main() {
   const color = colorFor(language, input("color"));
 
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "codling.svg"), renderSVG(pet, { theme: "light", color }));
-  writeFileSync(join(dir, "codling-dark.svg"), renderSVG(pet, { theme: "dark", color }));
+  const scene = { date: today, hemisphere, seasons };
+  writeFileSync(join(dir, "codling.svg"), renderSVG(pet, { theme: "light", color, ...scene }));
+  writeFileSync(join(dir, "codling-dark.svg"), renderSVG(pet, { theme: "dark", color, ...scene }));
   const { graves, ...summary } = pet;
   writeFileSync(statePath, JSON.stringify({ start, updated: today, language, ...summary, graveyard: graves }, null, 2) + "\n");
 

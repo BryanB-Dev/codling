@@ -56,6 +56,33 @@ About **one egg in 64** hatches golden. You can't choose, and you can't reroll. 
 </picture>
 </p>
 
+## 🎄 It dresses up for the seasons
+
+The tank follows the calendar: snow in winter, petals in spring, sunbeams in summer, falling leaves in autumn. On holidays, your codling dresses up.
+
+| Winter | Spring | Summer |
+|:-:|:-:|:-:|
+| <img src="examples/season-winter.svg" width="320" alt="Snow falling in the tank"> | <img src="examples/season-spring.svg" width="320" alt="Pink petals and flowers"> | <img src="examples/season-summer.svg" width="320" alt="Sunbeams, a shell and a starfish"> |
+| **Autumn** | **Christmas** | **New Year** |
+| <img src="examples/season-autumn.svg" width="320" alt="Autumn leaves falling"> | <img src="examples/season-christmas.svg" width="320" alt="A Santa hat, fairy lights and a tree"> | <img src="examples/season-newyear.svg" width="320" alt="A party hat and fireworks"> |
+
+- 🎅 **Christmas** (December 1 to 26): Santa hat, blinking fairy lights and a little tree.
+- 🎆 **New Year** (December 31 to January 2): party hat and fireworks.
+- 🎂 **Birthdays**: a party hat and a cake every 100 days, and on each anniversary of the egg.
+
+Down under? Set `hemisphere: south` and your summer will be in December.
+
+## 🪦 It remembers
+
+Every codling that died stays in a little memorial under the tank, with its name, generation and how long it lived.
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="examples/memorial-dark.svg">
+  <img alt="A codling of the 4th generation, with three gravestones below its tank" src="examples/memorial.svg">
+</picture>
+</p>
+
 ## 🥚 Adopt one in 2 minutes
 
 **1.** In your profile repository (the special one named like your username), create `.github/workflows/codling.yml`:
@@ -98,6 +125,8 @@ Done. Now keep it alive. 🐟
 |---|---|---|
 | `starve_days` | `14` | Days without food before it dies (minimum 3) |
 | `color` | your top language | Body colour, as a hex code like `#ff6b6b` |
+| `seasons` | `true` | Seasonal decorations, holidays and birthdays. `false` for a plain tank |
+| `hemisphere` | `north` | `south` flips the seasons |
 | `github_user` | repository owner | Whose contributions feed the codling |
 | `path` | `codling` | Folder for the SVGs and `state.json` |
 | `commit` | `true` | Commit and push the updated tank |
@@ -108,6 +137,7 @@ Done. Now keep it alive. 🐟
         with:
           starve_days: 30   # a more forgiving fish
           color: "#ff6b6b"
+          hemisphere: south # summer at Christmas
 ```
 
 ## ❓ FAQ
