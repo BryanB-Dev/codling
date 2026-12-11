@@ -9,7 +9,8 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { entryFromIssue, isUsername } from "./parse.js";
-import { verify } from "./verify.js";
+import { claimedStart, verify } from "./verify.js";
+import { firstCodlingRunOn } from "./eggrun.js";
 import { fetchContributions } from "../src/github.js";
 import { renderSVG } from "../src/render.js";
 import { colorFor, isHexColor } from "../src/palette.js";
@@ -67,6 +68,19 @@ function loadRegistry() {
   }
 }
 
+/** The owner's GitHub Actions history, for firstCodlingRunOn. Only successful runs count. */
+function actionsOf(login) {
+  const base = `${API}/repos/${login}/${login}/actions`;
+  return {
+    workflows: async () => (await get(`${base}/workflows?per_page=100`))?.workflows ?? [],
+    file: (path, ref) => get(`${RAW}/${login}/${login}/${ref}/${path}`, { auth: false, json: false }),
+    runsBetween: async (id, from, to) =>
+      (await get(`${base}/workflows/${id}/runs?status=success&created=${from}..${to}&per_page=100`))?.workflow_runs ?? [],
+    lastRunBefore: async (id, before) =>
+      (await get(`${base}/workflows/${id}/runs?status=success&created=%3C${before}&per_page=1`))?.workflow_runs?.[0] ?? null,
+  };
+}
+
 const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
 
 async function visit({ user, path, issue }, registry) {
@@ -86,8 +100,13 @@ async function visit({ user, path, issue }, registry) {
   const key = login.toLowerCase();
   const pinned = registry[key]?.start;
   const from = isDate(pinned) ? pinned : isDate(state.start) && diffDays(state.start, TODAY) >= 0 ? state.start : TODAY;
+  // At first sight, a past egg date must match a real run of the action.
+  const claimed = claimedStart(state);
+  const eggDayConfirmed = !isDate(pinned) && claimed && diffDays(claimed, TODAY) > 0
+    ? await firstCodlingRunOn(actionsOf(login), repo.default_branch, claimed)
+    : false;
   const contributions = await fetchContributions(TOKEN, login, from, TODAY);
-  const result = verify({ login, state, registry, contributions, today: TODAY });
+  const result = verify({ login, state, registry, contributions, today: TODAY, eggDayConfirmed });
   return { user: login, issue, state, ...result };
 }
 
