@@ -15,7 +15,27 @@ function input(name, fallback = "") {
 }
 
 function git(...args) {
-  return execFileSync("git", args, { encoding: "utf8" }).trim();
+  return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+}
+
+const BOT = ["-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com"];
+
+/**
+ * Pushes the tank. If the branch moved during the run (you pushed to your
+ * profile meanwhile), replays the tank's commit on top and tries again. On a
+ * clash in the tank's own files, the tank just drawn wins.
+ */
+function push(tries = 3) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      git("push");
+      return;
+    } catch (err) {
+      if (attempt >= tries) throw new Error(`Couldn't push the tank: ${err.stderr?.trim() || err.message}`);
+      console.log("The branch moved during the run. Catching up and trying again.");
+      git(...BOT, "pull", "--rebase", "-X", "theirs");
+    }
+  }
 }
 
 async function main() {
@@ -30,13 +50,20 @@ async function main() {
 
   if (!user) throw new Error("No GitHub user: set the github_user input.");
   if (!token) throw new Error("No token: set the github_token input.");
-  if (!Number.isInteger(starveDays) || starveDays < 3) throw new Error("starve_days must be a whole number of at least 3.");
+  if (!Number.isInteger(starveDays) || starveDays < 3 || starveDays > 365) throw new Error("starve_days must be a whole number from 3 to 365.");
   if (!["north", "south"].includes(hemisphere)) throw new Error('hemisphere must be "north" or "south".');
 
   const statePath = join(dir, "state.json");
   const today = todayUTC();
   let state = {};
-  if (existsSync(statePath)) state = JSON.parse(readFileSync(statePath, "utf8"));
+  if (existsSync(statePath)) {
+    try {
+      state = JSON.parse(readFileSync(statePath, "utf8"));
+    } catch (err) {
+      throw new Error(`${statePath} isn't valid JSON (${err.message}). Fix it, or restore it from an earlier commit: the codling's life is in there.`);
+    }
+    if (!state || typeof state !== "object" || Array.isArray(state)) throw new Error(`${statePath} should hold a JSON object.`);
+  }
   // The first egg is laid the first time the action runs.
   const start = isDate(state.start) ? state.start : today;
 
@@ -75,12 +102,8 @@ async function main() {
     console.log("Nothing changed in the tank.");
     return;
   }
-  git(
-    "-c", "user.name=github-actions[bot]",
-    "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-    "commit", "-m", `codling: ${pet.name} is ${pet.mood}`,
-  );
-  git("push");
+  git(...BOT, "commit", "-m", `codling: ${pet.name} is ${pet.mood}`);
+  push();
 }
 
 main().catch((err) => {
