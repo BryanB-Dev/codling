@@ -142,7 +142,7 @@ Want yours there? [**Add my codling to the wall**](https://github.com/BryanB-Dev
 | Input | Default | What it does |
 |---|---|---|
 | `name` | a random one | Your codling's name, 12 characters at most |
-| `starve_days` | `14` | Days without food before it dies (minimum 3) |
+| `starve_days` | `14` | Days without food before it dies, from 3 to 365 |
 | `color` | your top language | Body colour, as a hex code like `#ff6b6b` |
 | `seasons` | `true` | Seasonal decorations, holidays and birthdays. `false` for a plain tank |
 | `hemisphere` | `north` | `south` flips the seasons |

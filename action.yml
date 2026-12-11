@@ -21,7 +21,7 @@ inputs:
     description: Your codling's name (12 characters at most). Leave empty for a random one.
     required: false
   starve_days:
-    description: Days without a contribution before the codling goes belly-up.
+    description: Days without a contribution before the codling goes belly-up, from 3 to 365.
     required: false
     default: "14"
   color:
