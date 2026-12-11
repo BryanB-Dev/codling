@@ -201,7 +201,7 @@ Every codling gets a random name when it hatches. Give yours a real one with the
 <details>
 <summary><b>Can people cheat to get a shiny?</b></summary>
 
-On their own profile, anyone can draw whatever they like. It's their README. On [the wall](https://bryanb-dev.github.io/codling/), no: the wall never trusts `state.json`. It replays every codling from its owner's public contribution calendar, pins the egg date the first time it sees it, and marks a codling **✎ edited** when its `state.json` was changed by hand.
+On their own profile, anyone can draw whatever they like. It's their README. On [the wall](https://bryanb-dev.github.io/codling/), no: the wall never trusts `state.json`. It replays every codling from its owner's public contribution calendar, pins the egg date the first time it sees it (only if the codling action really ran that day, so you can't pick a lucky date), and marks a codling **✎ edited** when its `state.json` was changed by hand.
 </details>
 
 <details>

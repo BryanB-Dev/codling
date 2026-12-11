@@ -39,14 +39,14 @@ test("wall and show-off issues become entries, others don't", () => {
 test("the wall replays the codling instead of trusting state.json", () => {
   const today = "2026-12-11";
   const contributions = { "2026-12-01": 5, "2026-12-10": 2 };
-  const honest = verify({ login: "octo", state: { start: "2026-12-01" }, registry: {}, contributions, today });
+  const honest = verify({ login: "octo", state: { start: "2026-12-01" }, registry: {}, contributions, today, eggDayConfirmed: true });
   assert.equal(honest.pet.xp, 7);
   assert.equal(honest.start, "2026-12-01");
   assert.equal(honest.isNew, true);
   assert.deepEqual(honest.edited, []);
 
   const liar = verify({
-    login: "octo", registry: {}, contributions, today,
+    login: "octo", registry: {}, contributions, today, eggDayConfirmed: true,
     state: { start: "2026-12-01", born: "2026-12-01", generation: 1, xp: 9999, dna: { pattern: "plain", fins: "classic", eyes: "classic", mouth: "classic", accent: 0, rarity: "rainbow" } },
   });
   assert.equal(liar.pet.xp, 7);
@@ -65,6 +65,32 @@ test("the egg date is pinned at first sight", () => {
   assert.ok(rerolled.edited.includes("egg date changed"));
 });
 
+test("a past egg date with no run of the action is refused at first sight", () => {
+  const today = "2026-12-11";
+  // A date picked by hand because it hatches a rainbow codling.
+  const state = { start: "2026-05-25" };
+  assert.equal(dnaFor("octocat", state.start).rarity, "rainbow");
+  const cheat = verify({ login: "octocat", state, registry: {}, contributions: { "2026-06-01": 3 }, today });
+  assert.equal(cheat.start, today);
+  assert.equal(cheat.isNew, true);
+  assert.notEqual(cheat.pet.dna.rarity, "rainbow");
+  assert.deepEqual(cheat.edited, ["no codling run on its egg date"]);
+
+  const honest = verify({ login: "octocat", state, registry: {}, contributions: { "2026-06-01": 3 }, today, eggDayConfirmed: true });
+  assert.equal(honest.start, "2026-05-25");
+  assert.deepEqual(honest.edited, []);
+});
+
+test("an egg laid today needs no check, and a pinned date is kept without one", () => {
+  const today = "2026-12-11";
+  const fresh = verify({ login: "octo", state: { start: today }, registry: {}, contributions: {}, today });
+  assert.equal(fresh.start, today);
+  assert.deepEqual(fresh.edited, []);
+  const pinned = verify({ login: "octo", state: { start: "2026-12-01" }, registry: { octo: { start: "2026-12-01" } }, contributions: {}, today });
+  assert.equal(pinned.start, "2026-12-01");
+  assert.deepEqual(pinned.edited, []);
+});
+
 test("an egg date in the future is refused", () => {
   const r = verify({ login: "octo", state: { start: "2030-01-01" }, registry: {}, contributions: {}, today: "2026-12-11" });
   assert.equal(r.start, "2026-12-11");
@@ -72,7 +98,7 @@ test("an egg date in the future is refused", () => {
 
 test("bad names and starve_days from state.json are ignored or clamped", () => {
   const r = verify({
-    login: "octo", registry: {}, contributions: { "2026-12-10": 4 }, today: "2026-12-11",
+    login: "octo", registry: {}, contributions: { "2026-12-10": 4 }, today: "2026-12-11", eggDayConfirmed: true,
     state: { start: "2026-12-10", names: { 1: "<script>alert(1)</script>" }, starveDays: -5 },
   });
   assert.doesNotMatch(r.pet.name, /</);
