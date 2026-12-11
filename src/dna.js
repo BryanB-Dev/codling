@@ -6,7 +6,7 @@ import { SPRITES } from "./sprites.js";
 export const TRAITS = {
   pattern: ["plain", "striped", "spotted", "shaded", "two-tone"],
   fins: ["classic", "forked", "spiky", "round"],
-  eyes: ["classic", "sparkly", "sleepy", "lashes"],
+  eyes: ["classic", "sparkly", "sleepy"],
   mouth: ["classic", "smile", "pout"],
 };
 

@@ -37,7 +37,7 @@ Its colour comes from the language you use the most. Team TypeScript blue or tea
 
 ## 🧬 Every codling is unique
 
-When it hatches, your codling rolls its own DNA: a **pattern** (plain, striped, spotted, shaded or two-tone), **fins** (classic, forked, spiky or round), **eyes** (classic, sparkly, sleepy or lashes) and a **mouth** (classic, smile or pout). That's 240 looks, times your language colour. It keeps them for life, and its card shows what it got.
+When it hatches, your codling rolls its own DNA: a **pattern** (plain, striped, spotted, shaded or two-tone), **fins** (classic, forked, spiky or round), **eyes** (classic, sparkly or sleepy) and a **mouth** (classic, smile or pout). That's 180 looks, times your language colour. It keeps them for life, and its card shows what it got.
 
 <p align="center"><img src="examples/dna.svg" alt="Twelve codlings, each with its own pattern, fins, eyes and mouth, including an albino and a rainbow one" width="100%"></p>
 

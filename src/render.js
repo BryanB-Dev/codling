@@ -121,11 +121,6 @@ export function fish(pet, palette) {
     svg += rect(eye.x + eye.w, eye.y + PX * 0.5, 2, PX * 0.6, palette.e);
   } else {
     svg += pixels(rows.map((r) => r.replace(/[^we]/g, ".")), palette);
-    if (dna.eyes === "lashes") {
-      svg += rect(eye.x + PX * 0.8, eye.y - 4, 2, 4, palette.e);
-      svg += rect(eye.x + PX * 1.6, eye.y - 3, 2, 3, palette.e);
-      svg += rect(eye.x + eye.w, eye.y - 1, 2, 3, palette.e);
-    }
     svg += rect(eye.x, eye.y, eye.w, eye.h, body, "blink");
   }
 
