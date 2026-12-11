@@ -1,0 +1,17 @@
+# Copy to .github/workflows/codling.yml in your profile repository (<username>/<username>).
+name: codling
+
+on:
+  schedule:
+    - cron: "23 */6 * * *" # every 6 hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: BryanB-Dev/codling@v1

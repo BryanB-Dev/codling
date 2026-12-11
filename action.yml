@@ -1,0 +1,34 @@
+name: Codling
+description: A tiny pixel fish that lives in your profile README and eats your contributions.
+author: BryanB-Dev
+branding:
+  icon: droplet
+  color: blue
+
+inputs:
+  github_user:
+    description: Whose contributions feed the codling. Defaults to the repository owner.
+    required: false
+  github_token:
+    description: Token used to read contributions.
+    required: false
+    default: ${{ github.token }}
+  path:
+    description: Folder for codling.svg, codling-dark.svg and state.json.
+    required: false
+    default: codling
+  starve_days:
+    description: Days without a contribution before the codling goes belly-up.
+    required: false
+    default: "14"
+  color:
+    description: Body colour as a hex code. Defaults to the colour of your top language.
+    required: false
+  commit:
+    description: Commit and push the updated tank.
+    required: false
+    default: "true"
+
+runs:
+  using: node24
+  main: src/index.js

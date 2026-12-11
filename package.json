@@ -1,0 +1,13 @@
+{
+  "name": "codling",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A tiny pixel fish that lives in your GitHub profile README and eats your contributions.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "preview": "node scripts/preview.js"
+  }
+}
