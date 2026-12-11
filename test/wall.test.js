@@ -21,6 +21,16 @@ test("usernames are cleaned and checked", () => {
   assert.equal(cleanUsername("<script>"), null);
 });
 
+test("only you can put your codling on the wall", () => {
+  const issue = { number: 6, title: "Wall: @octocat", labels: [{ name: "wall" }], body: form("octocat") };
+  const prank = entryFromIssue({ ...issue, ...by("mallory") });
+  assert.equal(prank.user, "octocat");
+  assert.match(prank.error, /only @octocat/);
+  assert.equal(entryFromIssue({ ...issue }).error !== undefined, true);
+  // The maintainers can add someone for them.
+  assert.equal(entryFromIssue({ ...issue, ...by("BryanB-Dev", "OWNER") }).error, undefined);
+});
+
 test("paths can't escape the profile repository", () => {
   assert.equal(cleanPath(""), "codling");
   assert.equal(cleanPath("assets/pet/"), "assets/pet");
@@ -28,10 +38,12 @@ test("paths can't escape the profile repository", () => {
   assert.equal(cleanPath("a/../../b"), null);
 });
 
+const by = (login, author_association = "NONE") => ({ user: { login }, author_association });
+
 test("wall and show-off issues become entries, others don't", () => {
-  assert.deepEqual(entryFromIssue({ number: 1, title: "Wall: @octocat", labels: [{ name: "wall" }], body: form("octocat") }), { user: "octocat", path: "codling", issue: 1 });
-  assert.deepEqual(entryFromIssue({ number: 2, title: "Wall: @octocat", labels: [], body: form("@octocat", "pets") }), { user: "octocat", path: "pets", issue: 2 });
-  assert.equal(entryFromIssue({ number: 3, title: "My codling: Bob", labels: [{ name: "show-off" }], body: "### Your GitHub profile\n\nhttps://github.com/bob" }).user, "bob");
+  assert.deepEqual(entryFromIssue({ number: 1, title: "Wall: @octocat", labels: [{ name: "wall" }], body: form("octocat"), ...by("octocat") }), { user: "octocat", path: "codling", issue: 1 });
+  assert.deepEqual(entryFromIssue({ number: 2, title: "Wall: @octocat", labels: [], body: form("@octocat", "pets"), ...by("Octocat") }), { user: "octocat", path: "pets", issue: 2 });
+  assert.equal(entryFromIssue({ number: 3, title: "My codling: Bob", labels: [{ name: "show-off" }], body: "### Your GitHub profile\n\nhttps://github.com/bob", ...by("bob") }).user, "bob");
   assert.equal(entryFromIssue({ number: 4, title: "Bug", labels: [{ name: "bug" }], body: form("octocat") }), null);
   assert.equal(entryFromIssue({ number: 5, title: "Wall: x", labels: [{ name: "wall" }, { name: "hidden" }], body: form("octocat") }), null);
 });

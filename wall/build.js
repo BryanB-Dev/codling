@@ -1,8 +1,8 @@
 // Builds the wall of codlings into site/, for GitHub Pages.
 //
-// Everyone on the wall opted in through an issue. For each of them the wall
-// replays their codling's life from their public contribution calendar (see
-// verify.js) and draws it with our own renderer: it never trusts the numbers
+// Everyone on the wall opted in through an issue they opened themselves. For
+// each of them the wall replays their codling's life from their public
+// contribution calendar (see verify.js) and draws it with our own renderer: it never trusts the numbers
 // in someone's state.json, and never hosts an SVG someone else made.
 //
 // Usage: GITHUB_TOKEN=... node wall/build.js
@@ -41,19 +41,21 @@ async function get(url, { json = true, auth = true } = {}) {
 async function requests() {
   const seed = JSON.parse(readFileSync(new URL("./seed.json", import.meta.url), "utf8"));
   const entries = seed.map((user) => ({ user, path: "codling", issue: null }));
+  const refused = []; // issues opened for someone else: never on the wall
   for (let page = 1; page <= 10; page++) {
     const issues = await get(`${API}/repos/${REPO}/issues?state=all&per_page=100&page=${page}&direction=asc`);
     if (!issues?.length) break;
     for (const issue of issues) {
       const entry = entryFromIssue(issue);
-      if (entry) entries.push(entry);
+      if (entry?.error) refused.push({ ...entry, final: true });
+      else if (entry) entries.push(entry);
     }
     if (issues.length < 100) break;
   }
   // One spot per person: the latest request wins (it may fix the folder).
   const byUser = new Map();
   for (const e of entries) byUser.set(e.user.toLowerCase(), e);
-  return [...byUser.values()];
+  return { wanted: [...byUser.values()], refused };
 }
 
 function loadRegistry() {
@@ -105,9 +107,9 @@ async function mapLimit(items, limit, fn) {
 
 async function main() {
   const registry = loadRegistry();
-  const wanted = await requests();
+  const { wanted, refused } = await requests();
   console.log(`${wanted.length} codling owners asked to be on the wall.`);
-  const results = await mapLimit(wanted, 4, (w) => visit(w, registry));
+  const results = [...(await mapLimit(wanted, 4, (w) => visit(w, registry))), ...refused];
 
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(`${OUT}/codlings`, { recursive: true });
@@ -164,6 +166,7 @@ async function main() {
     const site = `https://${REPO.split("/")[0].toLowerCase()}.github.io/${REPO.split("/")[1]}/`;
     let note = "";
     if (r?.pet) note = `🐟 **${r.pet.name}** has joined the [wall of codlings](${site})! It can take a few minutes to show up.`;
+    else if (r?.final) note = `🙅 Couldn't add this codling: ${r.error}.`;
     else if (r?.error) note = `😢 Couldn't add your codling: ${r.error}.\n\nFix it and edit this issue (or comment), and the wall will try again.`;
     if (note) writeFileSync("wall-report.md", note + "\n");
     if (r) writeFileSync("wall-status", r.pet ? "ok" : "error");
