@@ -123,6 +123,7 @@ Done. Now keep it alive. 🐟
 
 | Input | Default | What it does |
 |---|---|---|
+| `name` | a random one | Your codling's name, 12 characters at most |
 | `starve_days` | `14` | Days without food before it dies (minimum 3) |
 | `color` | your top language | Body colour, as a hex code like `#ff6b6b` |
 | `seasons` | `true` | Seasonal decorations, holidays and birthdays. `false` for a plain tank |
@@ -135,6 +136,7 @@ Done. Now keep it alive. 🐟
 ```yaml
       - uses: BryanB-Dev/codling@v1
         with:
+          name: Glouglou
           starve_days: 30   # a more forgiving fish
           color: "#ff6b6b"
           hemisphere: south # summer at Christmas
@@ -170,6 +172,12 @@ No. There's no server. The action runs in your own repository, reads your contri
 <summary><b>What if the action doesn't run for a few days?</b></summary>
 
 Nothing is lost. The codling's whole life is replayed from your contribution history, starting on the day the first egg was laid (saved in `codling/state.json`). A missed run changes nothing.
+</details>
+
+<details>
+<summary><b>How do names work?</b></summary>
+
+Every codling gets a random name when it hatches. Give yours a real one with the `name` input: it goes to the codling alive today, and the ones in the memorial keep theirs. Use the same name again after a death and you start a dynasty: *Glouglou II*, *Glouglou III*…
 </details>
 
 <details>

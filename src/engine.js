@@ -1,5 +1,5 @@
 import { addDays, diffDays } from "./dates.js";
-import { isShiny, nameFor } from "./names.js";
+import { dynastyName, isShiny, nameFor } from "./names.js";
 
 /** Growth stages, by contributions eaten since hatching. */
 export const STAGES = [
@@ -29,9 +29,12 @@ export function stageFor(xp) {
  * @param {string} opts.today      YYYY-MM-DD
  * @param {Record<string, number>} opts.contributions  date -> count
  * @param {number} [opts.starveDays=14]  days without food before it dies
+ * @param {Record<string, string>} [opts.names]  generation -> name chosen by the user
  */
-export function simulate({ user, start, today, contributions, starveDays = 14 }) {
+export function simulate({ user, start, today, contributions, starveDays = 14, names = {} }) {
   const graves = [];
+  const bases = []; // base names of the generations that died
+  const baseFor = (gen, bornOn) => names[gen] ?? nameFor(user, gen, bornOn);
   let generation = 1;
   let born = start;
   let xp = 0;
@@ -68,14 +71,16 @@ export function simulate({ user, start, today, contributions, starveDays = 14 })
     hunger += 1;
     if (hunger >= starveDays) {
       died = day;
+      const base = baseFor(generation, born);
       graves.push({
         generation,
-        name: nameFor(user, generation, born),
+        name: dynastyName(base, bases),
         born,
         died,
         xp,
         stage: stageFor(xp).id,
       });
+      bases.push(base);
     }
   }
 
@@ -87,7 +92,7 @@ export function simulate({ user, start, today, contributions, starveDays = 14 })
   const pet = {
     user,
     generation,
-    name: nameFor(user, generation, born),
+    name: died ? graves[graves.length - 1].name : dynastyName(baseFor(generation, born), bases),
     shiny: isShiny(user, born),
     born,
     ageDays: diffDays(born, today),

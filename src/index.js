@@ -6,6 +6,7 @@ import { simulate } from "./engine.js";
 import { renderSVG } from "./render.js";
 import { fetchContributions, fetchTopLanguage } from "./github.js";
 import { colorFor } from "./palette.js";
+import { validateName } from "./names.js";
 import { isDate, todayUTC } from "./dates.js";
 
 function input(name, fallback = "") {
@@ -25,6 +26,7 @@ async function main() {
   const commit = input("commit", "true") === "true";
   const seasons = input("seasons", "true") === "true";
   const hemisphere = input("hemisphere", "north").toLowerCase();
+  const chosen = input("name") ? validateName(input("name")) : null;
 
   if (!user) throw new Error("No GitHub user: set the github_user input.");
   if (!token) throw new Error("No token: set the github_token input.");
@@ -39,7 +41,16 @@ async function main() {
   const start = isDate(state.start) ? state.start : today;
 
   const contributions = await fetchContributions(token, user, start, today);
-  const pet = simulate({ user, start, today, contributions, starveDays });
+  const names = { ...(state.names ?? {}) };
+  const life = { user, start, today, contributions, starveDays };
+  let pet = simulate({ ...life, names });
+  // A chosen name goes to the codling alive today; the dead keep theirs.
+  if (chosen && pet.alive) {
+    if (names[pet.generation] !== chosen) {
+      names[pet.generation] = chosen;
+      pet = simulate({ ...life, names });
+    }
+  }
 
   let language = null;
   try {
@@ -54,7 +65,7 @@ async function main() {
   writeFileSync(join(dir, "codling.svg"), renderSVG(pet, { theme: "light", color, ...scene }));
   writeFileSync(join(dir, "codling-dark.svg"), renderSVG(pet, { theme: "dark", color, ...scene }));
   const { graves, ...summary } = pet;
-  writeFileSync(statePath, JSON.stringify({ start, updated: today, language, ...summary, graveyard: graves }, null, 2) + "\n");
+  writeFileSync(statePath, JSON.stringify({ start, names, updated: today, language, ...summary, graveyard: graves }, null, 2) + "\n");
 
   console.log(`${pet.name} (gen ${pet.generation}) is a ${pet.stageLabel.toLowerCase()}, mood: ${pet.mood}, xp: ${pet.xp}.`);
 

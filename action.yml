@@ -17,6 +17,9 @@ inputs:
     description: Folder for codling.svg, codling-dark.svg and state.json.
     required: false
     default: codling
+  name:
+    description: Your codling's name (12 characters at most). Leave empty for a random one.
+    required: false
   starve_days:
     description: Days without a contribution before the codling goes belly-up.
     required: false
