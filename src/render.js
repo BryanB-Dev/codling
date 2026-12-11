@@ -1,5 +1,6 @@
 import { DECOR, DECOR_COLORS, SPRITES, STONE, spriteSize } from "./sprites.js";
-import { fishPalette, SHINY_COLOR } from "./palette.js";
+import { albinoPalette, fishPalette, rainbowPalette, SHINY_COLOR } from "./palette.js";
+import { ACCENTS, DEFAULT_DNA, describe, spriteFor } from "./dna.js";
 import { sceneFor } from "./seasons.js";
 import { diffDays } from "./dates.js";
 
@@ -63,7 +64,13 @@ export function pixels(rows, palette, { skip = "", px = PX } = {}) {
       let run = 1;
       while (row[x + run] === ch) run++;
       if (ch !== "." && !skip.includes(ch) && palette[ch]) {
-        out += `<rect x="${x * px}" y="${y * px}" width="${run * px}" height="${px}" fill="${palette[ch]}"/>`;
+        const fill = palette[ch];
+        if (typeof fill === "function") {
+          // Colours that change per column (rainbow): one rect per pixel.
+          for (let i = 0; i < run; i++) out += `<rect x="${(x + i) * px}" y="${y * px}" width="${px}" height="${px}" fill="${fill(x + i)}"/>`;
+        } else {
+          out += `<rect x="${x * px}" y="${y * px}" width="${run * px}" height="${px}" fill="${fill}"/>`;
+        }
       }
       x += run;
     }
@@ -84,20 +91,60 @@ function bounds(rows, chars) {
   return x1 < 0 ? null : { x: x0 * PX, y: y0 * PX, w: (x1 - x0 + 1) * PX, h: (y1 - y0 + 1) * PX };
 }
 
+const rect = (x, y, w, h, fill, cls = "") =>
+  `<rect${cls ? ` class="${cls}"` : ""} x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+
+/** The fish itself: its sprite, then its eyes and mouth, drawn after its DNA. */
 export function fish(pet, palette) {
-  const rows = SPRITES[pet.stage];
-  const dead = !pet.alive;
-  let svg = pixels(rows, palette, { skip: "we" });
+  const dna = pet.dna ?? DEFAULT_DNA;
+  const rows = spriteFor(pet.stage, dna);
   const eye = bounds(rows, "we");
-  if (dead) {
+  const ex = eye.x / PX;
+  const ey = eye.y / PX;
+  const body = typeof palette.b === "function" ? palette.b(ex) : palette.b;
+  let svg = pixels(rows, palette, { skip: "we" });
+
+  if (!pet.alive) {
     // X eyes.
-    svg += `<rect x="${eye.x}" y="${eye.y}" width="${eye.w}" height="${eye.h}" fill="${palette.b}"/>`;
+    svg += rect(eye.x, eye.y, eye.w, eye.h, body);
     svg += `<path d="M${eye.x} ${eye.y}L${eye.x + eye.w} ${eye.y + eye.h}M${eye.x + eye.w} ${eye.y}L${eye.x} ${eye.y + eye.h}" stroke="${palette.e}" stroke-width="2"/>`;
+  } else if (dna.eyes === "sparkly") {
+    svg += rect(eye.x, eye.y, PX * 3, PX * 3, palette.e);
+    svg += rect(eye.x, eye.y, PX, PX, palette.w);
+    svg += rect(eye.x + PX * 2, eye.y + PX * 2, PX * 0.6, PX * 0.6, palette.w);
+    svg += rect(eye.x, eye.y, PX * 3, PX * 3, body, "blink");
+  } else if (dna.eyes === "sleepy") {
+    // A closed, content eye: a line with the corners turned up.
+    svg += rect(eye.x, eye.y, eye.w, eye.h, body);
+    svg += rect(eye.x - 1, eye.y + PX, eye.w + 2, PX * 0.6, palette.e);
+    svg += rect(eye.x - 2, eye.y + PX * 0.5, 2, PX * 0.6, palette.e);
+    svg += rect(eye.x + eye.w, eye.y + PX * 0.5, 2, PX * 0.6, palette.e);
   } else {
     svg += pixels(rows.map((r) => r.replace(/[^we]/g, ".")), palette);
-    svg += `<rect class="blink" x="${eye.x}" y="${eye.y}" width="${eye.w}" height="${eye.h}" fill="${palette.b}"/>`;
+    svg += rect(eye.x, eye.y, eye.w, eye.h, body, "blink");
+  }
+
+  // Mouth, at the front of the face, under the eye.
+  if (dna.mouth === "smile") {
+    const r = ey + 3;
+    const front = rows[r].search(/[^.][.]*$/);
+    svg += rect((front - 3) * PX, r * PX, PX, PX * 0.7, palette.o);
+    svg += rect((front - 2) * PX, r * PX + PX * 0.6, PX * 1.4, PX * 0.7, palette.o);
+    svg += rect((front - 0.6) * PX, r * PX, PX * 0.7, PX * 0.7, palette.o);
+  } else if (dna.mouth === "pout") {
+    const r = ey + 2;
+    const front = rows[r].search(/[^.][.]*$/);
+    svg += rect((front + 1) * PX, r * PX - PX * 0.2, PX * 0.9, PX * 1.4, "#ff5d8f");
   }
   return svg;
+}
+
+/** Body colours for a codling, from its rarity and its owner's top language. */
+export function paletteFor(pet, color) {
+  const dna = pet.dna ?? DEFAULT_DNA;
+  if (dna.rarity === "rainbow") return rainbowPalette(Math.max(...spriteFor(pet.stage, dna).map((r) => r.length)));
+  if (dna.rarity === "albino") return albinoPalette();
+  return fishPalette(dna.rarity === "shiny" || pet.shiny ? SHINY_COLOR : color, ACCENTS[dna.accent]);
 }
 
 function bubbles() {
@@ -199,7 +246,7 @@ function festivities(scene) {
 
 /** A hat that sits on the codling's head, above its eye. */
 function hat(pet, kind) {
-  const rows = SPRITES[pet.stage];
+  const rows = spriteFor(pet.stage, pet.dna);
   const eye = bounds(rows, "we");
   const col = Math.floor((eye.x + eye.w / 2) / PX);
   let top = 0;
@@ -224,7 +271,7 @@ function creature(pet, palette, scene) {
     return `<g transform="translate(${x} ${y})">${pixels(rows, STONE)}<text x="${(w * PX) / 2}" y="${h * PX * 0.5}" text-anchor="middle" class="rip">RIP</text></g>`;
   }
 
-  const rows = SPRITES[pet.stage];
+  const rows = spriteFor(pet.stage, pet.dna);
   const { w, h } = spriteSize(rows);
   const sw = w * PX;
   const sh = h * PX;
@@ -270,22 +317,25 @@ function panel(pet, t, scene) {
   const barW = W - x - 20;
   let s = "";
 
-  const shiny = pet.shiny ? `<tspan class="tag" dx="8">✦ SHINY</tspan>` : "";
-  s += `<text x="${x}" y="44" class="name">${esc(pet.name)}${shiny}</text>`;
+  const rarity = pet.dna?.rarity ?? (pet.shiny ? "shiny" : "common");
+  const tag = rarity === "common" ? "" : `<tspan class="tag ${rarity}" dx="8">✦ ${rarity.toUpperCase()}</tspan>`;
+  s += `<text x="${x}" y="40" class="name">${esc(pet.name)}${tag}</text>`;
 
   const age = `${pet.ageDays} day${pet.ageDays === 1 ? "" : "s"} old`;
   const sub = pet.mood === "grave" || pet.mood === "dead"
     ? `Gen ${pet.generation} · ${pet.stageLabel} · lived ${Math.max(0, pet.ageDays - pet.daysDead)} days`
     : `Gen ${pet.generation} · ${pet.stageLabel} · ${age}`;
-  s += `<text x="${x}" y="64" class="muted">${esc(sub)}</text>`;
+  s += `<text x="${x}" y="58" class="muted">${esc(sub)}</text>`;
+  if (pet.stage === "egg") s += `<text x="${x}" y="74" class="small">Its looks will be a surprise</text>`;
+  else if (pet.dna) s += `<text x="${x}" y="74" class="small">${esc(describe(pet.dna, 40))}</text>`;
 
   // Fullness pips.
-  s += `<text x="${x}" y="94" class="label">FULLNESS</text>`;
+  s += `<text x="${x}" y="96" class="label">FULLNESS</text>`;
   for (let i = 0; i < 5; i++) {
     const filled = pet.stage !== "egg" && i < pet.fullness;
-    s += `<rect x="${x + i * 18}" y="102" width="12" height="12" rx="2" fill="${filled ? FOOD : t.track}"/>`;
+    s += `<rect x="${x + i * 18}" y="103" width="12" height="12" rx="2" fill="${filled ? FOOD : t.track}"/>`;
   }
-  if (pet.stage === "egg") s += `<text x="${x + 96}" y="112" class="muted">eggs don't eat</text>`;
+  if (pet.stage === "egg") s += `<text x="${x + 96}" y="113" class="muted">eggs don't eat</text>`;
 
   // Growth bar.
   const label = pet.nextStage ? `${pet.xp} / ${pet.nextStage.xp} XP` : `${pet.xp} XP · fully grown`;
@@ -334,13 +384,15 @@ export function renderSVG(pet, { theme = "light", color = "#ff9f43", date, hemis
   t.snow = theme === "dark" ? "#c9d6e3" : "#f5f9ff";
   const graves = pet.graves ?? [];
   const height = graves.length ? H + MEMORIAL_H : H;
-  const palette = fishPalette(pet.shiny ? SHINY_COLOR : color);
+  const palette = paletteFor(pet, color);
   const title = `${pet.name}, ${pet.user}'s codling`;
 
   const css = `
     text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:${t.text}}
     .name{font-size:20px;font-weight:700}
     .tag{font-size:11px;font-weight:700;fill:#d4a72c}
+    .tag.albino{fill:#e5383b}
+    .tag.rainbow{fill:#a371f7}
     .muted{font-size:12px;fill:${t.muted}}
     .label{font-size:10px;font-weight:700;letter-spacing:.08em;fill:${t.muted}}
     .mood{font-size:12px}
@@ -402,7 +454,7 @@ ${sand(t, scene)}
 ${seaweed(TANK.x + 18, 12, 0)}${seaweed(TANK.x + 32, 8, 0.8)}${scene.holiday === "christmas" ? "" : seaweed(TANK.x + TANK.w - 26, 10, 1.5)}
 ${pet.alive ? bubbles() : ""}
 <g shape-rendering="crispEdges">${festivities(scene)}${creature(pet, palette, scene)}</g>
-${pet.shiny && pet.alive ? sparkles() : ""}
+${pet.alive && (pet.dna?.rarity ?? (pet.shiny ? "shiny" : "common")) !== "common" ? sparkles() : ""}
 </g>
 <rect x="${TANK.x}" y="${TANK.y}" width="${TANK.w}" height="${TANK.h}" rx="10" fill="none" stroke="${t.border}" stroke-width="2"/>
 ${panel(pet, t, scene)}

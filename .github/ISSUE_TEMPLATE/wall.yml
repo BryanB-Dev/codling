@@ -1,0 +1,22 @@
+name: 🧱 Add my codling to the wall
+description: Put your codling on the public wall of codlings.
+title: "Wall: @"
+labels: [wall]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Your codling must already live in your profile repository (the codling action has run at least once).
+        The wall reads its public `state.json` every 6 hours. Want to leave the wall later? Comment on this issue and it will be hidden.
+  - type: input
+    id: username
+    attributes:
+      label: Your GitHub username
+      placeholder: octocat
+    validations:
+      required: true
+  - type: input
+    id: path
+    attributes:
+      label: Folder (only if you changed `path`)
+      placeholder: codling

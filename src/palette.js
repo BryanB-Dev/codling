@@ -62,18 +62,35 @@ export function isHexColor(value) {
 }
 
 /** Builds the sprite colours from one base colour. */
-export function fishPalette(base) {
+export function fishPalette(base, accent = "#ff8fab") {
   let body = base.startsWith("#") ? base : "#" + base;
   if (luminance(body) < 0.3) body = mix(body, "#ffffff", 0.3);
   return {
     o: mix(body, "#000000", 0.7), // outline
     b: body, // body
     d: mix(body, "#000000", 0.25), // fins & spots
+    g: mix(body, "#000000", 0.12), // shaded back
     l: mix(body, "#ffffff", 0.6), // belly
+    a: accent, // two-tone belly
     s: mix(body, "#ffffff", 0.85), // shine
     w: "#ffffff", // eye white
     e: "#1b1f24", // pupil
     c: "#ff8fa3", // cheek
+  };
+}
+
+/** Pale body, pink cheeks, red eyes. */
+export function albinoPalette() {
+  return { ...fishPalette("#f3eee9"), o: "#9c8f86", d: "#e3d8cf", g: "#ebe3dc", l: "#ffffff", a: "#ffffff", e: "#e5383b", c: "#ffb3c1" };
+}
+
+/** Colours that change along the fish, one hue per column. */
+export function rainbowPalette(width) {
+  const hue = (x) => Math.round((x / Math.max(1, width - 1)) * 300);
+  const hsl = (l, sat = 85) => (x) => `hsl(${hue(x)} ${sat}% ${l}%)`;
+  return {
+    ...fishPalette("#ff6b6b"),
+    o: "#2d2a3e", b: hsl(62), d: hsl(48), g: hsl(55), l: hsl(84), a: hsl(84), s: hsl(92),
   };
 }
 

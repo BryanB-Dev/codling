@@ -12,7 +12,7 @@
 
 **You commit → it eats.** **You stop → it gets hungry.** **14 days → 💀**
 
-[**🥚 Adopt yours in 2 minutes**](#-adopt-one-in-2-minutes) · [**👀 See one live**](https://github.com/BryanB-Dev) · [**✨ Show off yours**](https://github.com/BryanB-Dev/codling/issues/new?template=show-off.yml)
+[**🥚 Adopt yours in 2 minutes**](#-adopt-one-in-2-minutes) · [**🧱 The wall of codlings**](https://bryanb-dev.github.io/codling/) · [**✨ Show off yours**](https://github.com/BryanB-Dev/codling/issues/new?template=show-off.yml)
 
 <br>
 
@@ -35,6 +35,12 @@ Its colour comes from the language you use the most. Team TypeScript blue or tea
 
 <p align="center"><img src="examples/species.svg" alt="Codlings coloured after twelve programming languages" width="100%"></p>
 
+## 🧬 Every codling is unique
+
+When it hatches, your codling rolls its own DNA: a **pattern** (plain, striped, spotted, shaded or two-tone), **fins** (classic, forked, spiky or round), **eyes** (classic, sparkly or sleepy) and a **mouth** (classic, smile or pout). That's 180 looks, times your language colour. It keeps them for life, and its card shows what it got.
+
+<p align="center"><img src="examples/dna.svg" alt="Twelve codlings, each with its own pattern, fins, eyes and mouth, including an albino and a rainbow one" width="100%"></p>
+
 ## 💀 It can die (sorry)
 
 Stop coding and it gets hungry. After **14 days** without a single contribution, it floats belly-up. A few days later, it gets a gravestone on your profile for everyone to see.
@@ -45,9 +51,15 @@ Stop coding and it gets hungry. After **14 days** without a single contribution,
 
 Contribute again and **a new egg is laid**. Your codling keeps count of the generations, so everyone knows how many came before. 🪦
 
-## ✨ Some are shiny
+## ✨ Some are rare
 
-About **one egg in 64** hatches golden. You can't choose, and you can't reroll. If you get one, [show it off](https://github.com/BryanB-Dev/codling/issues/new?template=show-off.yml).
+| Rarity | Odds | Looks |
+|---|---|---|
+| ✦ **Shiny** | 1 in 64 | Golden, with sparkles |
+| ✦ **Albino** | 1 in 256 | White, with red eyes |
+| ✦ **Rainbow** | 1 in 512 | Every colour at once |
+
+You can't choose, and you can't reroll: it's decided when the egg is laid. If you get one, [show it off](https://github.com/BryanB-Dev/codling/issues/new?template=show-off.yml).
 
 <p align="center">
 <picture>
@@ -119,6 +131,12 @@ jobs:
 
 Done. Now keep it alive. 🐟
 
+## 🧱 The wall of codlings
+
+Every codling whose owner signed up swims on **[the wall](https://bryanb-dev.github.io/codling/)**. Sort them by size, age or generations, and find the rare ones.
+
+Want yours there? [**Add my codling to the wall**](https://github.com/BryanB-Dev/codling/issues/new?template=wall.yml). The wall refreshes every 6 hours.
+
 ## ⚙️ Options
 
 | Input | Default | What it does |
@@ -181,6 +199,12 @@ Every codling gets a random name when it hatches. Give yours a real one with the
 </details>
 
 <details>
+<summary><b>Can people cheat to get a shiny?</b></summary>
+
+On their own profile, anyone can draw whatever they like. It's their README. On [the wall](https://bryanb-dev.github.io/codling/), no: the wall never trusts `state.json`. It replays every codling from its owner's public contribution calendar, pins the egg date the first time it sees it, and marks a codling **✎ edited** when its `state.json` was changed by hand.
+</details>
+
+<details>
 <summary><b>Can I bring a dead one back?</b></summary>
 
 No, it's gone. But your next contribution lays a new egg, and the generation counter goes up.
@@ -191,7 +215,7 @@ No, it's gone. But your next contribution lays a new egg, and the generation cou
 - [ ] More species and rare variants
 - [ ] Night-owl mood if you commit at 3 a.m.
 - [ ] Hats and decorations you unlock with milestones
-- [ ] A wall of everyone's codlings
+- [x] A wall of everyone's codlings
 
 Got an idea? [Open one here](https://github.com/BryanB-Dev/codling/issues/new?template=idea.yml). Pixel artists are very welcome.
 

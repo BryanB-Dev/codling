@@ -1,0 +1,81 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cleanPath, cleanUsername, entryFromIssue, sections } from "../wall/parse.js";
+import { verify } from "../wall/verify.js";
+import { dnaFor } from "../src/dna.js";
+import { renderSVG } from "../src/render.js";
+
+const form = (user, path = "_No response_") =>
+  `### Your GitHub username\n\n${user}\n\n### Folder (only if you changed \`path\`)\n\n${path}`;
+
+test("issue form sections", () => {
+  assert.deepEqual(sections(form("octocat")), { "your github username": "octocat", "folder (only if you changed `path`)": "" });
+});
+
+test("usernames are cleaned and checked", () => {
+  assert.equal(cleanUsername("octocat"), "octocat");
+  assert.equal(cleanUsername("@octocat "), "octocat");
+  assert.equal(cleanUsername("https://github.com/octo-cat"), "octo-cat");
+  assert.equal(cleanUsername("not a user"), null);
+  assert.equal(cleanUsername("-bad"), null);
+  assert.equal(cleanUsername("<script>"), null);
+});
+
+test("paths can't escape the profile repository", () => {
+  assert.equal(cleanPath(""), "codling");
+  assert.equal(cleanPath("assets/pet/"), "assets/pet");
+  assert.equal(cleanPath("../secrets"), null);
+  assert.equal(cleanPath("a/../../b"), null);
+});
+
+test("wall and show-off issues become entries, others don't", () => {
+  assert.deepEqual(entryFromIssue({ number: 1, title: "Wall: @octocat", labels: [{ name: "wall" }], body: form("octocat") }), { user: "octocat", path: "codling", issue: 1 });
+  assert.deepEqual(entryFromIssue({ number: 2, title: "Wall: @octocat", labels: [], body: form("@octocat", "pets") }), { user: "octocat", path: "pets", issue: 2 });
+  assert.equal(entryFromIssue({ number: 3, title: "My codling: Bob", labels: [{ name: "show-off" }], body: "### Your GitHub profile\n\nhttps://github.com/bob" }).user, "bob");
+  assert.equal(entryFromIssue({ number: 4, title: "Bug", labels: [{ name: "bug" }], body: form("octocat") }), null);
+  assert.equal(entryFromIssue({ number: 5, title: "Wall: x", labels: [{ name: "wall" }, { name: "hidden" }], body: form("octocat") }), null);
+});
+
+test("the wall replays the codling instead of trusting state.json", () => {
+  const today = "2026-12-11";
+  const contributions = { "2026-12-01": 5, "2026-12-10": 2 };
+  const honest = verify({ login: "octo", state: { start: "2026-12-01" }, registry: {}, contributions, today });
+  assert.equal(honest.pet.xp, 7);
+  assert.equal(honest.start, "2026-12-01");
+  assert.equal(honest.isNew, true);
+  assert.deepEqual(honest.edited, []);
+
+  const liar = verify({
+    login: "octo", registry: {}, contributions, today,
+    state: { start: "2026-12-01", born: "2026-12-01", generation: 1, xp: 9999, dna: { pattern: "plain", fins: "classic", eyes: "classic", mouth: "classic", accent: 0, rarity: "rainbow" } },
+  });
+  assert.equal(liar.pet.xp, 7);
+  assert.deepEqual(liar.pet.dna, dnaFor("octo", "2026-12-01"));
+  assert.ok(liar.edited.includes("more XP than contributions"));
+  assert.ok(liar.edited.includes("looks don't match its egg"));
+});
+
+test("the egg date is pinned at first sight", () => {
+  const today = "2026-12-11";
+  const registry = { octo: { start: "2026-12-01" } };
+  const rerolled = verify({ login: "Octo", state: { start: "2026-12-05" }, registry, contributions: {}, today });
+  assert.equal(rerolled.start, "2026-12-01");
+  assert.equal(rerolled.isNew, false);
+  assert.equal(rerolled.pet.born, "2026-12-01");
+  assert.ok(rerolled.edited.includes("egg date changed"));
+});
+
+test("an egg date in the future is refused", () => {
+  const r = verify({ login: "octo", state: { start: "2030-01-01" }, registry: {}, contributions: {}, today: "2026-12-11" });
+  assert.equal(r.start, "2026-12-11");
+});
+
+test("bad names and starve_days from state.json are ignored or clamped", () => {
+  const r = verify({
+    login: "octo", registry: {}, contributions: { "2026-12-10": 4 }, today: "2026-12-11",
+    state: { start: "2026-12-10", names: { 1: "<script>alert(1)</script>" }, starveDays: -5 },
+  });
+  assert.doesNotMatch(r.pet.name, /</);
+  assert.equal(r.pet.starveDays, 3);
+  assert.doesNotMatch(renderSVG(r.pet, { date: "2026-12-11" }), /<script|undefined|NaN/);
+});

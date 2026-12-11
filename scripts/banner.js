@@ -2,7 +2,8 @@
 // Usage: node scripts/banner.js
 import { mkdirSync, writeFileSync } from "node:fs";
 import { SPRITES, STONE, spriteSize } from "../src/sprites.js";
-import { PX, pixels, fish } from "../src/render.js";
+import { PX, pixels, fish, paletteFor } from "../src/render.js";
+import { dnaFor, spriteFor, traitList } from "../src/dna.js";
 import { fishPalette, LANGUAGE_COLORS } from "../src/palette.js";
 
 const FONT = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
@@ -171,9 +172,56 @@ function lifecycle() {
 `;
 }
 
+function dnaGallery() {
+  const langs = ["TypeScript", "Rust", "Python", "JavaScript", "Go", "Kotlin", "Swift", "PHP", "C++", "Ruby", "Vue", "Java"];
+  const cols = 4;
+  const cellW = 220;
+  const cellH = 128;
+  const W = cols * cellW;
+  const H = Math.ceil(langs.length / cols) * cellH;
+  let cells = "";
+  langs.forEach((lang, i) => {
+    const dna = dnaFor(`codling-${i * 7 + 3}`, "2026-12-01");
+    if (i === 5) dna.rarity = "albino";
+    else if (i === 10) dna.rarity = "rainbow";
+    else if (dna.rarity !== "common") dna.rarity = "common";
+    const stage = i % 3 === 0 ? "adult" : "juvenile";
+    const pet = { stage, alive: true, dna };
+    const rows = spriteFor(stage, dna);
+    const { w, h } = spriteSize(rows);
+    const cx = (i % cols) * cellW + cellW / 2;
+    const cy = Math.floor(i / cols) * cellH + 46;
+    const body = fish(pet, paletteFor(pet, LANGUAGE_COLORS[lang]));
+    cells += `<g transform="translate(${cx - (w * PX) / 2} ${cy - (h * PX) / 2})"><g class="bob" style="animation-delay:-${(i * 0.37).toFixed(2)}s">${body}</g></g>`;
+    // Two short lines: pattern and fins, then eyes and mouth.
+    const parts = dna.rarity === "common" ? traitList(dna) : [`✦ ${dna.rarity.toUpperCase()}`];
+    const lines = parts.length > 2 ? [parts.slice(0, 2).join(" · "), parts.slice(2).join(" · ")] : [parts.join(" · ") || "classic look"];
+    lines.forEach((line, k) => {
+      cells += `<text x="${cx}" y="${cy + 52 + k * 14}" text-anchor="middle" class="${dna.rarity}">${line}</text>`;
+    });
+  });
+  const css = `
+    text{font-family:${FONT};font-size:11px;font-weight:700;fill:#59636e}
+    .albino{fill:#e5383b}.rainbow{fill:#a371f7}
+    @media (prefers-color-scheme:dark){text{fill:#9198a1}}
+    .bob{transform-box:fill-box;transform-origin:center;animation:bob 2.4s ease-in-out infinite}
+    .blink{opacity:0;animation:blink 5s infinite}
+    @keyframes bob{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
+    @keyframes blink{0%,94%,100%{opacity:0}96%{opacity:1}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}.blink{opacity:0}}
+  `.replace(/\n\s*/g, "");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Twelve codlings, each with its own pattern, fins, eyes and mouth, including an albino and a rainbow one">
+<title>Every codling is unique</title>
+<style>${css}</style>
+<g shape-rendering="crispEdges">${cells}</g>
+</svg>
+`;
+}
+
 mkdirSync("scripts/out", { recursive: true });
 writeFileSync("examples/banner.svg", banner());
 writeFileSync("examples/species.svg", species());
 writeFileSync("examples/lifecycle.svg", lifecycle());
+writeFileSync("examples/dna.svg", dnaGallery());
 writeFileSync("scripts/out/social.svg", banner(140));
 console.log("examples/banner.svg, examples/species.svg, examples/lifecycle.svg");

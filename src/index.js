@@ -65,7 +65,7 @@ async function main() {
   writeFileSync(join(dir, "codling.svg"), renderSVG(pet, { theme: "light", color, ...scene }));
   writeFileSync(join(dir, "codling-dark.svg"), renderSVG(pet, { theme: "dark", color, ...scene }));
   const { graves, ...summary } = pet;
-  writeFileSync(statePath, JSON.stringify({ start, names, updated: today, language, ...summary, graveyard: graves }, null, 2) + "\n");
+  writeFileSync(statePath, JSON.stringify({ start, names, updated: today, language, color, hemisphere, seasons, ...summary, graveyard: graves }, null, 2) + "\n");
 
   console.log(`${pet.name} (gen ${pet.generation}) is a ${pet.stageLabel.toLowerCase()}, mood: ${pet.mood}, xp: ${pet.xp}.`);
 

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The wall of codlings</title>
+<meta name="description" content="Every codling living in a GitHub profile: tiny pixel fish that eat their owners' commits.">
+<meta property="og:title" content="The wall of codlings 🐟">
+<meta property="og:description" content="Tiny pixel fish that live in GitHub profiles and eat their owners' commits. Come say hi.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐟</text></svg>">
+<style>
+  :root {
+    --bg: #f6f8fa; --card: #ffffff; --text: #1f2328; --muted: #59636e; --border: #d0d7de;
+    --accent: #2f86c9; --accent-text: #ffffff; --chip: #eaeef2; --gold: #b8860b;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0d1117; --card: #161b22; --text: #e6edf3; --muted: #9198a1; --border: #30363d; --chip: #21262d; --gold: #e3b341; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .mono, h1, .stat b, .chip, .tag { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  header { max-width: 1100px; margin: 0 auto; padding: 24px 20px 8px; text-align: center; }
+  header img { width: 100%; max-width: 880px; display: block; margin: 0 auto 18px; border-radius: 16px; }
+  h1 { font-size: clamp(26px, 4vw, 38px); margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 auto 18px; max-width: 620px; }
+  .cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 22px; }
+  .btn { display: inline-block; padding: 10px 18px; border-radius: 999px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); color: var(--text); background: var(--card); }
+  .btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .btn:hover { filter: brightness(1.08); }
+  .stats { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; min-width: 120px; }
+  .stat b { display: block; font-size: 22px; }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .controls { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .controls .inner { max-width: 1100px; margin: 0 auto; padding: 12px 20px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input[type=search], select { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
+  input[type=search] { flex: 1 1 220px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--chip); color: var(--text); cursor: pointer; }
+  .chip[aria-pressed=true] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; display: block; transition: transform .15s; }
+  .card:hover { transform: translateY(-3px); }
+  .card img { width: 100%; height: auto; display: block; }
+  .meta { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 14px; flex-wrap: wrap; }
+  .meta .user { font-weight: 700; }
+  .meta .lang { color: var(--muted); }
+  .tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--chip); }
+  .tag.shiny { color: var(--gold); } .tag.albino { color: #e5383b; } .tag.rainbow { color: #a371f7; }
+  .tag.zzz { color: var(--muted); }
+  .tag.edited { color: #d9480f; }
+  .rank { margin-left: auto; color: var(--muted); font-family: ui-monospace, monospace; font-size: 13px; }
+  .empty { text-align: center; color: var(--muted); padding: 60px 0; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 30px 20px 50px; }
+  footer a { color: inherit; }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="banner.svg" alt="A tank with codlings at every stage of life: an egg, a fry, a juvenile, an adult, and a gravestone">
+  <h1>The wall of codlings</h1>
+  <p class="lead">Tiny pixel fish living in GitHub profiles. They eat their owners' commits, grow up, and sometimes… go belly-up.</p>
+  <div class="cta">
+    <a class="btn primary" id="join" href="#">🧱 Add my codling</a>
+    <a class="btn" id="adopt" href="#">🥚 Adopt one</a>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="controls">
+  <div class="inner">
+    <input type="search" id="q" placeholder="Search a name, a user or a language…" aria-label="Search">
+    <select id="sort" aria-label="Sort by">
+      <option value="xp">Biggest</option>
+      <option value="age">Oldest</option>
+      <option value="new">Newest</option>
+      <option value="gen">Most generations</option>
+    </select>
+    <div class="chips" role="group" aria-label="Filter">
+      <button class="chip" data-filter="all" aria-pressed="true">All</button>
+      <button class="chip" data-filter="alive" aria-pressed="false">Alive</button>
+      <button class="chip" data-filter="rare" aria-pressed="false">✦ Rare</button>
+      <button class="chip" data-filter="rip" aria-pressed="false">🪦 RIP</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty" hidden>No codling matches. 🫧</p>
+</main>
+
+<footer id="footer"></footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, children = []) => {
+    const n = Object.assign(document.createElement(tag), props);
+    for (const c of children) n.append(c);
+    return n;
+  };
+  let all = [];
+  let filter = "all";
+
+  function stats(list) {
+    const alive = list.filter((c) => c.alive).length;
+    const rare = list.filter((c) => c.rarity !== "common").length;
+    const lost = list.reduce((n, c) => n + c.graves, 0);
+    const items = [
+      [list.length, "codlings on the wall"],
+      [alive, "alive and swimming"],
+      [rare, "rare ones ✦"],
+      [lost, "lost along the way 🪦"],
+    ];
+    $("stats").replaceChildren(...items.map(([v, label]) => el("div", { className: "stat" }, [el("b", { textContent: v }), el("span", { textContent: label })])));
+  }
+
+  function card(c, rank) {
+    const picture = el("picture", {}, [
+      el("source", { media: "(prefers-color-scheme: dark)", srcset: `codlings/${c.file}-dark.svg` }),
+      el("img", { src: `codlings/${c.file}.svg`, alt: `${c.name}, ${c.user}'s codling`, loading: "lazy", width: 480, height: c.graves ? 248 : 190 }),
+    ]);
+    const meta = el("div", { className: "meta" }, [el("span", { className: "user", textContent: `@${c.user}` })]);
+    if (c.language) meta.append(el("span", { className: "lang", textContent: c.language }));
+    if (c.rarity !== "common") meta.append(el("span", { className: `tag ${c.rarity}`, textContent: `✦ ${c.rarity}` }));
+    if (c.edited?.length) meta.append(el("span", { className: "tag edited", textContent: "✎ edited", title: `Its state.json was changed by hand: ${c.edited.join(", ")}. The wall shows the real one.` }));
+    if (c.inactive) meta.append(el("span", { className: "tag zzz", textContent: "zzz", title: "Its action hasn't run for a few days" }));
+    meta.append(el("span", { className: "rank", textContent: `#${rank}` }));
+    return el("a", { className: "card", href: `https://github.com/${encodeURIComponent(c.user)}`, target: "_blank", rel: "noopener" }, [picture, meta]);
+  }
+
+  const sorters = {
+    xp: (a, b) => b.xp - a.xp,
+    age: (a, b) => b.ageDays - a.ageDays,
+    new: (a, b) => (a.born < b.born ? 1 : -1),
+    gen: (a, b) => b.generation - a.generation || b.graves - a.graves,
+  };
+
+  function render() {
+    const q = $("q").value.trim().toLowerCase();
+    let list = all.filter((c) =>
+      filter === "alive" ? c.alive : filter === "rare" ? c.rarity !== "common" : filter === "rip" ? !c.alive || c.graves > 0 : true,
+    );
+    if (q) list = list.filter((c) => [c.user, c.name, c.language, c.looks, c.rarity].join(" ").toLowerCase().includes(q));
+    list.sort(sorters[$("sort").value]);
+    $("grid").replaceChildren(...list.map((c, i) => card(c, i + 1)));
+    $("empty").hidden = list.length > 0;
+  }
+
+  document.querySelectorAll(".chip").forEach((b) =>
+    b.addEventListener("click", () => {
+      filter = b.dataset.filter;
+      document.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      render();
+    }),
+  );
+  $("q").addEventListener("input", render);
+  $("sort").addEventListener("change", render);
+
+  fetch("data.json")
+    .then((r) => r.json())
+    .then((data) => {
+      const repo = `https://github.com/${data.repo}`;
+      $("join").href = `${repo}/issues/new?template=wall.yml`;
+      $("adopt").href = `${repo}#-adopt-one-in-2-minutes`;
+      all = data.codlings;
+      stats(all);
+      render();
+      const built = new Date(data.built);
+      $("footer").replaceChildren(
+        document.createTextNode(`Updated ${built.toLocaleString()} · `),
+        el("a", { href: repo, textContent: "codling on GitHub" }),
+        document.createTextNode(" · every codling is replayed from its owner's public contributions · made with 🐟"),
+      );
+    })
+    .catch(() => {
+      $("empty").hidden = false;
+      $("empty").textContent = "The tank is being cleaned. Come back in a minute. 🫧";
+    });
+</script>
+</body>
+</html>
