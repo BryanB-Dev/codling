@@ -13,7 +13,7 @@ export function claimedStart(state) {
 
 /**
  * The egg date the wall uses: pinned at first sight, never moved after.
- * At first sight, a past egg date is only taken if the codling action really
+ * At first sight, a past egg date is only taken if the codling action first
  * ran that day (`eggDayConfirmed`, checked against the owner's workflow runs).
  * Otherwise anyone could pick the date that hatches a rare codling.
  */
@@ -47,7 +47,7 @@ const sameDna = (a, b) =>
 
 /**
  * @param {object} opts
- * @param {boolean} [opts.eggDayConfirmed] the owner's codling workflow ran on the claimed egg date
+ * @param {boolean} [opts.eggDayConfirmed] the codling action first ran on the claimed egg date (see eggrun.js)
  * @returns {{pet: object, start: string, isNew: boolean, edited: string[]}}
  *   edited lists why the owner's state.json doesn't match the replay.
  */
@@ -57,7 +57,7 @@ export function verify({ login, state, registry, contributions, today, eggDayCon
   const pet = simulate({ user: login, start, today, contributions, starveDays, names: namesFrom(state) });
 
   const edited = [];
-  if (!confirmed) edited.push("no codling run on its egg date");
+  if (!confirmed) edited.push("egg date isn't its first run");
   else if (isDate(state?.start) && state.start !== start) edited.push("egg date changed");
   if (isDate(state?.born) && state.dna && !sameDna(state.dna, dnaFor(login, state.born))) edited.push("looks don't match its egg");
   if (Number(state?.generation) === pet.generation && Number(state?.xp) > pet.xp) edited.push("more XP than contributions");

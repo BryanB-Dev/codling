@@ -10,11 +10,12 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { dirname } from "node:path";
 import { entryFromIssue, isUsername } from "./parse.js";
 import { claimedStart, verify } from "./verify.js";
+import { firstCodlingRunOn } from "./eggrun.js";
 import { fetchContributions } from "../src/github.js";
 import { renderSVG } from "../src/render.js";
 import { colorFor, isHexColor } from "../src/palette.js";
 import { describe } from "../src/dna.js";
-import { addDays, diffDays, isDate, todayUTC } from "../src/dates.js";
+import { diffDays, isDate, todayUTC } from "../src/dates.js";
 
 const API = process.env.GITHUB_API_URL || "https://api.github.com";
 const RAW = process.env.WALL_RAW_URL || "https://raw.githubusercontent.com";
@@ -65,26 +66,17 @@ function loadRegistry() {
   }
 }
 
-// A workflow step that runs the codling action.
-const USES_CODLING = /^\s*(?:-\s*)?uses:\s*["']?bryanb-dev\/codling@/im;
-
-/**
- * Whether one of the owner's codling workflows ran on `day` (or the day
- * before, for a run queued just before midnight UTC). The action lays the
- * egg on its first run, so an honest egg date always has a run. Run dates are
- * set by GitHub, so unlike state.json they can't be backdated.
- */
-async function codlingRanOn(login, branch, day) {
+/** The owner's GitHub Actions history, for firstCodlingRunOn. Only successful runs count. */
+function actionsOf(login) {
   const base = `${API}/repos/${login}/${login}/actions`;
-  const list = await get(`${base}/workflows?per_page=100`);
-  for (const wf of list?.workflows ?? []) {
-    if (!/^\.github\/workflows\/[\w.-]+\.ya?ml$/.test(wf.path)) continue;
-    const yml = await get(`${RAW}/${login}/${login}/${branch}/${wf.path}`, { auth: false, json: false });
-    if (!yml || !USES_CODLING.test(yml)) continue;
-    const runs = await get(`${base}/workflows/${wf.id}/runs?created=${addDays(day, -1)}..${day}&per_page=1`);
-    if (runs?.total_count > 0) return true;
-  }
-  return false;
+  return {
+    workflows: async () => (await get(`${base}/workflows?per_page=100`))?.workflows ?? [],
+    file: (path, ref) => get(`${RAW}/${login}/${login}/${ref}/${path}`, { auth: false, json: false }),
+    runsBetween: async (id, from, to) =>
+      (await get(`${base}/workflows/${id}/runs?status=success&created=${from}..${to}&per_page=100`))?.workflow_runs ?? [],
+    lastRunBefore: async (id, before) =>
+      (await get(`${base}/workflows/${id}/runs?status=success&created=%3C${before}&per_page=1`))?.workflow_runs?.[0] ?? null,
+  };
 }
 
 const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -109,7 +101,7 @@ async function visit({ user, path, issue }, registry) {
   // At first sight, a past egg date must match a real run of the action.
   const claimed = claimedStart(state);
   const eggDayConfirmed = !isDate(pinned) && claimed && diffDays(claimed, TODAY) > 0
-    ? await codlingRanOn(login, repo.default_branch, claimed)
+    ? await firstCodlingRunOn(actionsOf(login), repo.default_branch, claimed)
     : false;
   const contributions = await fetchContributions(TOKEN, login, from, TODAY);
   const result = verify({ login, state, registry, contributions, today: TODAY, eggDayConfirmed });

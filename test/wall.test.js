@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cleanPath, cleanUsername, entryFromIssue, sections } from "../wall/parse.js";
 import { verify } from "../wall/verify.js";
+import { firstCodlingRunOn } from "../wall/eggrun.js";
 import { dnaFor } from "../src/dna.js";
 import { renderSVG } from "../src/render.js";
 
@@ -74,7 +75,7 @@ test("a past egg date with no run of the action is refused at first sight", () =
   assert.equal(cheat.start, today);
   assert.equal(cheat.isNew, true);
   assert.notEqual(cheat.pet.dna.rarity, "rainbow");
-  assert.deepEqual(cheat.edited, ["no codling run on its egg date"]);
+  assert.deepEqual(cheat.edited, ["egg date isn't its first run"]);
 
   const honest = verify({ login: "octocat", state, registry: {}, contributions: { "2026-06-01": 3 }, today, eggDayConfirmed: true });
   assert.equal(honest.start, "2026-05-25");
@@ -104,4 +105,45 @@ test("bad names and starve_days from state.json are ignored or clamped", () => {
   assert.doesNotMatch(r.pet.name, /</);
   assert.equal(r.pet.starveDays, 3);
   assert.doesNotMatch(renderSVG(r.pet, { date: "2026-12-11" }), /<script|undefined|NaN/);
+});
+
+// A fake GitHub Actions history: runs are [date, sha], files are { sha: yml }.
+function actions({ runs, files, path = ".github/workflows/codling.yml" }) {
+  return {
+    workflows: async () => [{ id: 1, path }],
+    file: async (_, ref) => files[ref] ?? null,
+    runsBetween: async (_, from, to) =>
+      runs.filter(([d]) => d >= from && d <= to).map(([d, head_sha]) => ({ created_at: d, head_sha })),
+    lastRunBefore: async (_, before) => {
+      const earlier = runs.filter(([d]) => d < before);
+      return earlier.length ? { head_sha: earlier[earlier.length - 1][1] } : null;
+    },
+  };
+}
+const CODLING = "steps:\n  - uses: BryanB-Dev/codling@v1\n";
+const OTHER = "steps:\n  - run: echo stats\n";
+
+test("the egg date must be the first day the action ran", async () => {
+  const runs = [["2026-03-01", "a"], ["2026-05-24", "b"], ["2026-05-25", "c"], ["2026-12-10", "d"]];
+  const files = { main: CODLING, a: CODLING, b: CODLING, c: CODLING, d: CODLING };
+  assert.equal(await firstCodlingRunOn(actions({ runs, files }), "main", "2026-03-01"), true);
+  // A later day it ran is not its egg date, however lucky.
+  assert.equal(await firstCodlingRunOn(actions({ runs, files }), "main", "2026-05-25"), false);
+  // A day it didn't run at all.
+  assert.equal(await firstCodlingRunOn(actions({ runs, files }), "main", "2026-04-01"), false);
+  // A run queued just before midnight counts for the next day.
+  assert.equal(await firstCodlingRunOn(actions({ runs: [["2026-03-01", "a"]], files }), "main", "2026-03-02"), true);
+});
+
+test("adding the action to an old workflow doesn't backdate the egg", async () => {
+  // A stats workflow that ran for months, then got the codling step on 12-10.
+  const runs = [["2026-01-01", "a"], ["2026-05-25", "b"], ["2026-12-10", "c"]];
+  const files = { main: CODLING, a: OTHER, b: OTHER, c: CODLING };
+  assert.equal(await firstCodlingRunOn(actions({ runs, files }), "main", "2026-05-25"), false);
+  assert.equal(await firstCodlingRunOn(actions({ runs, files }), "main", "2026-12-10"), true);
+});
+
+test("a workflow that no longer runs the action is ignored", async () => {
+  const runs = [["2026-03-01", "a"]];
+  assert.equal(await firstCodlingRunOn(actions({ runs, files: { main: OTHER, a: CODLING } }), "main", "2026-03-01"), false);
 });
