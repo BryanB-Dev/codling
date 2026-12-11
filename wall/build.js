@@ -1,26 +1,28 @@
 // Builds the wall of codlings into site/, for GitHub Pages.
 //
-// Everyone on the wall opted in through an issue. For each of them we read
-// the public state.json their action writes, and draw their codling again
-// with our own renderer: we never host an SVG someone else made.
+// Everyone on the wall opted in through an issue. For each of them the wall
+// replays their codling's life from their public contribution calendar (see
+// verify.js) and draws it with our own renderer: it never trusts the numbers
+// in someone's state.json, and never hosts an SVG someone else made.
 //
 // Usage: GITHUB_TOKEN=... node wall/build.js
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { entryFromIssue, isUsername } from "./parse.js";
-import { fullness, STAGES, stageFor } from "../src/engine.js";
+import { verify } from "./verify.js";
+import { fetchContributions } from "../src/github.js";
 import { renderSVG } from "../src/render.js";
 import { colorFor, isHexColor } from "../src/palette.js";
-import { ACCENTS, DEFAULT_DNA, describe, TRAITS } from "../src/dna.js";
+import { describe } from "../src/dna.js";
 import { diffDays, isDate, todayUTC } from "../src/dates.js";
 
 const API = process.env.GITHUB_API_URL || "https://api.github.com";
-const RAW = "https://raw.githubusercontent.com";
+const RAW = process.env.WALL_RAW_URL || "https://raw.githubusercontent.com";
 const REPO = process.env.GITHUB_REPOSITORY || "BryanB-Dev/codling";
 const TOKEN = process.env.GITHUB_TOKEN;
+const REGISTRY = process.env.WALL_REGISTRY || "wall-data/registry.json";
 const OUT = "site";
-const TODAY = todayUTC();
-const MOODS = ["egg", "happy", "thriving", "peckish", "hungry", "starving", "dead", "grave"];
-const RARITIES = ["common", "shiny", "albino", "rainbow"];
+const TODAY = process.env.WALL_TODAY || todayUTC();
 
 async function get(url, { json = true, auth = true } = {}) {
   const res = await fetch(url, {
@@ -35,7 +37,7 @@ async function get(url, { json = true, auth = true } = {}) {
   return json ? res.json() : res.text();
 }
 
-/** Everyone who asked to be on the wall, oldest request first. */
+/** Everyone who asked to be on the wall. */
 async function requests() {
   const seed = JSON.parse(readFileSync(new URL("./seed.json", import.meta.url), "utf8"));
   const entries = seed.map((user) => ({ user, path: "codling", issue: null }));
@@ -54,73 +56,37 @@ async function requests() {
   return [...byUser.values()];
 }
 
-const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
-const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
-const date = (v) => (isDate(v) ? v : null);
-
-/** Rebuilds a codling from someone's state.json, keeping only values we expect. */
-export function petFromState(user, st) {
-  if (!st || typeof st !== "object") return null;
-  const xp = Math.max(0, Math.floor(num(st.xp)));
-  const stage = stageFor(xp);
-  const next = STAGES[STAGES.indexOf(stage) + 1] ?? null;
-  const born = date(st.born) ?? date(st.start);
-  if (!born) return null;
-  const dna = { ...DEFAULT_DNA };
-  for (const [key, values] of Object.entries(TRAITS)) if (values.includes(st.dna?.[key])) dna[key] = st.dna[key];
-  dna.accent = Math.min(ACCENTS.length - 1, Math.max(0, Math.floor(num(st.dna?.accent))));
-  dna.rarity = RARITIES.includes(st.dna?.rarity) ? st.dna.rarity : st.shiny === true ? "shiny" : "common";
-
-  const alive = st.alive !== false;
-  const starveDays = Math.max(3, Math.floor(num(st.starveDays, 14)));
-  const pet = {
-    user,
-    generation: Math.max(1, Math.floor(num(st.generation, 1))),
-    name: text(st.name, 16) || "Codling",
-    born,
-    ageDays: Math.max(0, Math.floor(num(st.ageDays))),
-    xp,
-    stage: stage.id,
-    stageLabel: stage.label,
-    nextStage: next ? { id: next.id, label: next.label, xp: next.xp } : null,
-    progress: next ? (xp - stage.xp) / (next.xp - stage.xp) : 1,
-    hunger: Math.max(0, Math.floor(num(st.hunger))),
-    starveDays,
-    recent: Math.max(0, Math.floor(num(st.recent))),
-    alive,
-    died: alive ? null : date(st.died),
-    daysDead: alive ? 0 : Math.max(0, Math.floor(num(st.daysDead))),
-    dna,
-    shiny: dna.rarity === "shiny",
-    graves: (Array.isArray(st.graveyard) ? st.graveyard : []).slice(-50).flatMap((g) => {
-      const gBorn = date(g?.born);
-      const gDied = date(g?.died);
-      if (!gBorn || !gDied) return [];
-      return [{ generation: Math.max(1, Math.floor(num(g.generation, 1))), name: text(g.name, 16) || "Codling", born: gBorn, died: gDied, xp: Math.max(0, Math.floor(num(g.xp))) }];
-    }),
-  };
-  if (!alive && !pet.died) return null;
-  pet.fullness = fullness(pet);
-  pet.mood = MOODS.includes(st.mood) ? st.mood : alive ? "happy" : "dead";
-  if (pet.mood === "egg" && pet.stage !== "egg") pet.mood = "happy";
-  return pet;
+function loadRegistry() {
+  if (!existsSync(REGISTRY)) return {};
+  try {
+    return JSON.parse(readFileSync(REGISTRY, "utf8")).users ?? {};
+  } catch {
+    return {};
+  }
 }
 
-async function visit({ user, path, issue }) {
+const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
+
+async function visit({ user, path, issue }, registry) {
   const repo = await get(`${API}/repos/${user}/${user}`);
   if (!repo) return { user, issue, error: `no public profile repository ${user}/${user}` };
-  const state = await get(`${RAW}/${user}/${user}/${repo.default_branch}/${path}/state.json`, { auth: false, json: false });
-  if (!state) return { user, issue, error: `no ${path}/state.json in ${user}/${user}. Has the codling action run yet?` };
-  let parsed;
+  const raw = await get(`${RAW}/${user}/${user}/${repo.default_branch}/${path}/state.json`, { auth: false, json: false });
+  if (!raw) return { user, issue, error: `no ${path}/state.json in ${user}/${user}. Has the codling action run yet?` };
+  let state;
   try {
-    parsed = JSON.parse(state);
+    state = JSON.parse(raw);
   } catch {
     return { user, issue, error: `${path}/state.json isn't valid JSON` };
   }
-  const login = repo.owner?.login && isUsername(repo.owner.login) ? repo.owner.login : user;
-  const pet = petFromState(login, parsed);
-  if (!pet) return { user, issue, error: `couldn't read the codling in ${path}/state.json` };
-  return { user: login, issue, pet, state: parsed };
+  if (!state || typeof state !== "object") return { user, issue, error: `${path}/state.json is empty` };
+
+  const login = isUsername(repo.owner?.login) ? repo.owner.login : user;
+  const key = login.toLowerCase();
+  const pinned = registry[key]?.start;
+  const from = isDate(pinned) ? pinned : isDate(state.start) && diffDays(state.start, TODAY) >= 0 ? state.start : TODAY;
+  const contributions = await fetchContributions(TOKEN, login, from, TODAY);
+  const result = verify({ login, state, registry, contributions, today: TODAY });
+  return { user: login, issue, state, ...result };
 }
 
 async function mapLimit(items, limit, fn) {
@@ -138,9 +104,10 @@ async function mapLimit(items, limit, fn) {
 }
 
 async function main() {
+  const registry = loadRegistry();
   const wanted = await requests();
   console.log(`${wanted.length} codling owners asked to be on the wall.`);
-  const results = await mapLimit(wanted, 6, visit);
+  const results = await mapLimit(wanted, 4, (w) => visit(w, registry));
 
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(`${OUT}/codlings`, { recursive: true });
@@ -151,16 +118,15 @@ async function main() {
       continue;
     }
     const { pet, state } = r;
+    if (r.isNew) registry[pet.user.toLowerCase()] = { start: r.start, firstSeen: TODAY };
+    if (r.edited.length) console.log(`  ${pet.user}: edited (${r.edited.join(", ")})`);
+
     const color = isHexColor(state.color) ? state.color : colorFor(text(state.language, 40));
-    const scene = {
-      date: TODAY,
-      hemisphere: state.hemisphere === "south" ? "south" : "north",
-      seasons: state.seasons !== false,
-    };
+    const scene = { date: TODAY, hemisphere: state.hemisphere === "south" ? "south" : "north", seasons: state.seasons !== false };
     const file = pet.user.toLowerCase();
     writeFileSync(`${OUT}/codlings/${file}.svg`, renderSVG(pet, { theme: "light", color, ...scene }));
     writeFileSync(`${OUT}/codlings/${file}-dark.svg`, renderSVG(pet, { theme: "dark", color, ...scene }));
-    const updated = date(state.updated);
+    const updated = isDate(state.updated) ? state.updated : null;
     codlings.push({
       user: pet.user,
       file,
@@ -178,6 +144,7 @@ async function main() {
       born: pet.born,
       updated,
       inactive: !updated || diffDays(updated, TODAY) > 3,
+      edited: r.edited,
     });
   }
 
@@ -186,6 +153,8 @@ async function main() {
   copyFileSync(new URL("./index.html", import.meta.url), `${OUT}/index.html`);
   copyFileSync(new URL("../examples/banner.svg", import.meta.url), `${OUT}/banner.svg`);
   writeFileSync(`${OUT}/.nojekyll`, "");
+  mkdirSync(dirname(REGISTRY), { recursive: true });
+  writeFileSync(REGISTRY, JSON.stringify({ users: registry }, null, 2) + "\n");
   console.log(`The wall has ${codlings.length} codlings.`);
 
   // A note for the issue that triggered this build, if any.
@@ -201,9 +170,7 @@ async function main() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  main().catch((err) => {
-    console.error(err);
-    process.exit(1);
-  });
-}
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

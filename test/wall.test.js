@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cleanPath, cleanUsername, entryFromIssue, sections } from "../wall/parse.js";
-import { petFromState } from "../wall/build.js";
+import { verify } from "../wall/verify.js";
+import { dnaFor } from "../src/dna.js";
 import { renderSVG } from "../src/render.js";
 
 const form = (user, path = "_No response_") =>
@@ -35,26 +36,46 @@ test("wall and show-off issues become entries, others don't", () => {
   assert.equal(entryFromIssue({ number: 5, title: "Wall: x", labels: [{ name: "wall" }, { name: "hidden" }], body: form("octocat") }), null);
 });
 
-test("a state.json is rebuilt with only the values we expect", () => {
-  const pet = petFromState("octo", {
-    born: "2026-11-01", xp: 80, generation: 2, name: "<img onerror=alert(1)>Bob the very long fish name",
-    alive: true, hunger: 1, mood: "evil", dna: { pattern: "striped", fins: "laser", rarity: "mythic", accent: 99 },
-    graveyard: [{ generation: 1, name: "Old", born: "2026-10-01", died: "2026-10-20", xp: 5 }, { born: "nope" }],
+test("the wall replays the codling instead of trusting state.json", () => {
+  const today = "2026-12-11";
+  const contributions = { "2026-12-01": 5, "2026-12-10": 2 };
+  const honest = verify({ login: "octo", state: { start: "2026-12-01" }, registry: {}, contributions, today });
+  assert.equal(honest.pet.xp, 7);
+  assert.equal(honest.start, "2026-12-01");
+  assert.equal(honest.isNew, true);
+  assert.deepEqual(honest.edited, []);
+
+  const liar = verify({
+    login: "octo", registry: {}, contributions, today,
+    state: { start: "2026-12-01", born: "2026-12-01", generation: 1, xp: 9999, dna: { pattern: "plain", fins: "classic", eyes: "classic", mouth: "classic", accent: 0, rarity: "rainbow" } },
   });
-  assert.equal(pet.stage, "juvenile");
-  assert.equal(pet.name.length, 16);
-  assert.equal(pet.mood, "happy");
-  assert.equal(pet.dna.pattern, "striped");
-  assert.equal(pet.dna.fins, "classic");
-  assert.equal(pet.dna.rarity, "common");
-  assert.equal(pet.dna.accent, 4);
-  assert.equal(pet.graves.length, 1);
-  const svg = renderSVG(pet, { date: "2026-12-11" });
-  assert.doesNotMatch(svg, /<img|undefined|NaN/);
+  assert.equal(liar.pet.xp, 7);
+  assert.deepEqual(liar.pet.dna, dnaFor("octo", "2026-12-01"));
+  assert.ok(liar.edited.includes("more XP than contributions"));
+  assert.ok(liar.edited.includes("looks don't match its egg"));
 });
 
-test("broken states are skipped", () => {
-  assert.equal(petFromState("octo", null), null);
-  assert.equal(petFromState("octo", { xp: 5 }), null);
-  assert.equal(petFromState("octo", { born: "2026-01-01", alive: false }), null);
+test("the egg date is pinned at first sight", () => {
+  const today = "2026-12-11";
+  const registry = { octo: { start: "2026-12-01" } };
+  const rerolled = verify({ login: "Octo", state: { start: "2026-12-05" }, registry, contributions: {}, today });
+  assert.equal(rerolled.start, "2026-12-01");
+  assert.equal(rerolled.isNew, false);
+  assert.equal(rerolled.pet.born, "2026-12-01");
+  assert.ok(rerolled.edited.includes("egg date changed"));
+});
+
+test("an egg date in the future is refused", () => {
+  const r = verify({ login: "octo", state: { start: "2030-01-01" }, registry: {}, contributions: {}, today: "2026-12-11" });
+  assert.equal(r.start, "2026-12-11");
+});
+
+test("bad names and starve_days from state.json are ignored or clamped", () => {
+  const r = verify({
+    login: "octo", registry: {}, contributions: { "2026-12-10": 4 }, today: "2026-12-11",
+    state: { start: "2026-12-10", names: { 1: "<script>alert(1)</script>" }, starveDays: -5 },
+  });
+  assert.doesNotMatch(r.pet.name, /</);
+  assert.equal(r.pet.starveDays, 3);
+  assert.doesNotMatch(renderSVG(r.pet, { date: "2026-12-11" }), /<script|undefined|NaN/);
 });

@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # the wall-data branch keeps the egg dates the wall pinned
   pages: write
   id-token: write
   issues: write
@@ -34,11 +34,43 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Load the registry
+        run: |
+          mkdir -p wall-data
+          set +e
+          git ls-remote --exit-code --heads origin wall-data >/dev/null
+          code=$?
+          set -e
+          if [ "$code" -eq 0 ]; then
+            git fetch --depth 1 origin wall-data
+            git show FETCH_HEAD:registry.json > wall-data/registry.json
+            cp wall-data/registry.json "$RUNNER_TEMP/registry-before.json"
+          elif [ "$code" -eq 2 ]; then
+            echo "No registry yet: this is the first build."
+          else
+            echo "::error::Couldn't read the wall-data branch. Stopping rather than forgetting pinned egg dates."
+            exit 1
+          fi
       - name: Build the wall
         run: node wall/build.js
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
+      - name: Save the registry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if cmp -s wall-data/registry.json "$RUNNER_TEMP/registry-before.json"; then
+            echo "Registry unchanged."
+            exit 0
+          fi
+          dir="$RUNNER_TEMP/registry"
+          mkdir -p "$dir" && cp wall-data/registry.json "$dir/"
+          cd "$dir"
+          git init -q -b wall-data
+          git add registry.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Update the wall registry"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" wall-data
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

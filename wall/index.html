@@ -50,6 +50,7 @@
   .tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--chip); }
   .tag.shiny { color: var(--gold); } .tag.albino { color: #e5383b; } .tag.rainbow { color: #a371f7; }
   .tag.zzz { color: var(--muted); }
+  .tag.edited { color: #d9480f; }
   .rank { margin-left: auto; color: var(--muted); font-family: ui-monospace, monospace; font-size: 13px; }
   .empty { text-align: center; color: var(--muted); padding: 60px 0; }
   footer { text-align: center; color: var(--muted); font-size: 13px; padding: 30px 20px 50px; }
@@ -125,6 +126,7 @@
     const meta = el("div", { className: "meta" }, [el("span", { className: "user", textContent: `@${c.user}` })]);
     if (c.language) meta.append(el("span", { className: "lang", textContent: c.language }));
     if (c.rarity !== "common") meta.append(el("span", { className: `tag ${c.rarity}`, textContent: `✦ ${c.rarity}` }));
+    if (c.edited?.length) meta.append(el("span", { className: "tag edited", textContent: "✎ edited", title: `Its state.json was changed by hand: ${c.edited.join(", ")}. The wall shows the real one.` }));
     if (c.inactive) meta.append(el("span", { className: "tag zzz", textContent: "zzz", title: "Its action hasn't run for a few days" }));
     meta.append(el("span", { className: "rank", textContent: `#${rank}` }));
     return el("a", { className: "card", href: `https://github.com/${encodeURIComponent(c.user)}`, target: "_blank", rel: "noopener" }, [picture, meta]);
@@ -171,7 +173,7 @@
       $("footer").replaceChildren(
         document.createTextNode(`Updated ${built.toLocaleString()} · `),
         el("a", { href: repo, textContent: "codling on GitHub" }),
-        document.createTextNode(" · made with 🐟"),
+        document.createTextNode(" · every codling is replayed from its owner's public contributions · made with 🐟"),
       );
     })
     .catch(() => {
