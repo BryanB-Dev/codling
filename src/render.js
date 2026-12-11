@@ -5,7 +5,7 @@ const W = 480;
 const H = 190;
 const TANK = { x: 16, y: 16, w: 180, h: 158 };
 const SAND = 24;
-const PX = 5;
+export const PX = 5;
 
 const THEMES = {
   light: {
@@ -40,7 +40,7 @@ const MOOD_TEXT = {
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Turns a sprite into rects, merging runs of the same colour. */
-function pixels(rows, palette, { skip = "" } = {}) {
+export function pixels(rows, palette, { skip = "" } = {}) {
   let out = "";
   rows.forEach((row, y) => {
     let x = 0;
@@ -70,7 +70,7 @@ function bounds(rows, chars) {
   return x1 < 0 ? null : { x: x0 * PX, y: y0 * PX, w: (x1 - x0 + 1) * PX, h: (y1 - y0 + 1) * PX };
 }
 
-function fish(pet, palette) {
+export function fish(pet, palette) {
   const rows = SPRITES[pet.stage];
   const dead = !pet.alive;
   let svg = pixels(rows, palette, { skip: "we" });

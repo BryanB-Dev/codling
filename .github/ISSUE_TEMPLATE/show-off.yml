@@ -1,0 +1,17 @@
+name: 🐟 Show off your codling
+description: Got a shiny? A huge adult? A tragic grave? Share it here.
+title: "My codling: "
+labels: [show-off]
+body:
+  - type: input
+    id: profile
+    attributes:
+      label: Your GitHub profile
+      placeholder: https://github.com/your-name
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: Its story
+      description: Name, generation, how it's doing, how the last one died…

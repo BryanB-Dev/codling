@@ -1,0 +1,14 @@
+name: 🐛 Bug
+description: Something's wrong with your codling or the action.
+labels: [bug]
+body:
+  - type: input
+    id: run
+    attributes:
+      label: Link to the failing action run (if any)
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+    validations:
+      required: true

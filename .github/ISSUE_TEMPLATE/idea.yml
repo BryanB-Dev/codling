@@ -1,0 +1,11 @@
+name: 💡 Idea
+description: A new species, mood, decoration or anything else for the tank.
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: Pixel art sketches very welcome.
+    validations:
+      required: true

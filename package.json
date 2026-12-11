@@ -8,6 +8,6 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "test": "node --test",
-    "preview": "node scripts/preview.js"
+    "preview": "node scripts/preview.js && node scripts/banner.js"
   }
 }

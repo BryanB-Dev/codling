@@ -1,41 +1,64 @@
 <div align="center">
 
-# 🐟 codling
+<img src="examples/banner.svg" alt="codling: a pixel fish that lives in your GitHub profile and eats your commits" width="100%">
 
-**A tiny pixel fish that lives in your GitHub profile and eats your contributions.**
+<br>
 
-Commit and it grows. Stop coding and it gets hungry.
-Leave it alone for two weeks and it goes belly-up.
+[![Stars](https://img.shields.io/github/stars/BryanB-Dev/codling?style=for-the-badge&logo=github&color=ffd23f&labelColor=0b2944)](https://github.com/BryanB-Dev/codling/stargazers)
+[![Tests](https://img.shields.io/github/actions/workflow/status/BryanB-Dev/codling/test.yml?style=for-the-badge&label=tests&labelColor=0b2944)](https://github.com/BryanB-Dev/codling/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-3fb950?style=for-the-badge&labelColor=0b2944)](LICENSE)
+
+### Your profile has stats, streaks and trophies.<br>Now it can have a **pet**.
+
+**You commit → it eats.** **You stop → it gets hungry.** **14 days → 💀**
+
+[**🥚 Adopt yours in 2 minutes**](#-adopt-one-in-2-minutes) · [**👀 See one live**](https://github.com/BryanB-Dev) · [**✨ Show off yours**](https://github.com/BryanB-Dev/codling/issues/new?template=show-off.yml)
+
+<br>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="examples/adult-dark.svg">
-  <img alt="An adult codling swimming in its tank" src="examples/adult.svg">
+  <img alt="An adult codling swimming in its tank, with its fullness and growth" src="examples/adult.svg">
 </picture>
 
 </div>
 
-## Its life
+## 🐣 It grows with you
 
-Every contribution (commits, PRs, issues, reviews) is a food pellet.
+Every contribution is a food pellet: commits, pull requests, issues and reviews.
 
-| Egg | Fry | Juvenile | Adult |
-|:-:|:-:|:-:|:-:|
-| <img src="examples/egg.svg" width="240"> | <img src="examples/fry.svg" width="240"> | <img src="examples/juvenile.svg" width="240"> | <img src="examples/adult.svg" width="240"> |
-| You install it | 3 contributions | 60 contributions | 300 contributions |
+<p align="center"><img src="examples/lifecycle.svg" alt="Egg on day 1, fry at 3 contributions, juvenile at 60, adult at 300" width="100%"></p>
 
-- 🎨 **It takes after you.** Its colour comes from the language you use most.
-- 😋 **It has moods.** Happy, thriving, peckish, hungry, starving…
-- 💀 **It can die.** After 14 days without a single contribution, it floats belly-up. Then it gets a gravestone.
-- 🥚 **It comes back.** Contribute again and a new egg is laid. Your profile keeps count of the generations.
-- ✨ **Some are shiny.** About one egg in 64 hatches golden. Show it off if you get one.
+## 🎨 It takes after you
+
+Its colour comes from the language you use the most. Team TypeScript blue or team Rust orange?
+
+<p align="center"><img src="examples/species.svg" alt="Codlings coloured after twelve programming languages" width="100%"></p>
+
+## 💀 It can die (sorry)
+
+Stop coding and it gets hungry. After **14 days** without a single contribution, it floats belly-up. A few days later, it gets a gravestone on your profile for everyone to see.
 
 | Hungry | Belly-up | RIP |
 |:-:|:-:|:-:|
-| <img src="examples/hungry.svg" width="320"> | <img src="examples/dead.svg" width="320"> | <img src="examples/grave.svg" width="320"> |
+| <img src="examples/hungry.svg" width="320" alt="A hungry codling dreaming of food"> | <img src="examples/dead.svg" width="320" alt="A codling floating belly-up"> | <img src="examples/grave.svg" width="320" alt="A gravestone in the tank"> |
 
-## Adopt one in 2 minutes
+Contribute again and **a new egg is laid**. Your codling keeps count of the generations, so everyone knows how many came before. 🪦
 
-**1.** In your profile repository (the one named like your username), create `.github/workflows/codling.yml`:
+## ✨ Some are shiny
+
+About **one egg in 64** hatches golden. You can't choose, and you can't reroll. If you get one, [show it off](https://github.com/BryanB-Dev/codling/issues/new?template=show-off.yml).
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="examples/shiny-dark.svg">
+  <img alt="A golden shiny codling with sparkles" src="examples/shiny.svg">
+</picture>
+</p>
+
+## 🥚 Adopt one in 2 minutes
+
+**1.** In your profile repository (the special one named like your username), create `.github/workflows/codling.yml`:
 
 ```yaml
 name: codling
@@ -56,9 +79,9 @@ jobs:
       - uses: BryanB-Dev/codling@v1
 ```
 
-**2.** Run it once from the **Actions** tab. Your egg is laid in a `codling/` folder.
+**2.** Run it once from the **Actions** tab (**codling** → **Run workflow**). Your egg is laid in a `codling/` folder.
 
-**3.** Put it in your `README.md`:
+**3.** Add it to your profile `README.md`:
 
 ```html
 <picture>
@@ -67,15 +90,15 @@ jobs:
 </picture>
 ```
 
-That's it. Now keep it alive. 🐟
+Done. Now keep it alive. 🐟
 
-## Options
+## ⚙️ Options
 
 | Input | Default | What it does |
 |---|---|---|
-| `github_user` | repository owner | Whose contributions feed the codling |
 | `starve_days` | `14` | Days without food before it dies (minimum 3) |
 | `color` | your top language | Body colour, as a hex code like `#ff6b6b` |
+| `github_user` | repository owner | Whose contributions feed the codling |
 | `path` | `codling` | Folder for the SVGs and `state.json` |
 | `commit` | `true` | Commit and push the updated tank |
 | `github_token` | `github.token` | Token used to read your contributions |
@@ -87,25 +110,66 @@ That's it. Now keep it alive. 🐟
           color: "#ff6b6b"
 ```
 
-> **Private contributions** only count if *Private contributions* is turned on in your GitHub profile settings.
+## ❓ FAQ
 
-## How it works
+<details>
+<summary><b>I'm going on holiday. Will it die?</b></summary>
 
-No server, no tracking, no cost. A scheduled GitHub Action reads your public contribution calendar, replays every day since your egg was laid, and draws an animated SVG into your repository.
+If you don't contribute for 14 days, yes. Set `starve_days: 30` (or more) before you leave. It's a fish, not a cat. Or don't, and let your profile tell the story.
+</details>
 
-The whole life is derived from your history, so a missed run never changes anything. `codling/state.json` only remembers the day the first egg was laid, along with a summary you can read.
+<details>
+<summary><b>Can't the action's own commits feed it?</b></summary>
 
-## Run it locally
+No. Its commits are made by `github-actions[bot]`, which doesn't count on your contribution graph. No cheating.
+</details>
+
+<details>
+<summary><b>Do private contributions count?</b></summary>
+
+Yes, if *Private contributions* is turned on in your GitHub profile settings. Only the daily counts are read, never your code.
+</details>
+
+<details>
+<summary><b>Is my data sent anywhere?</b></summary>
+
+No. There's no server. The action runs in your own repository, reads your contribution calendar from GitHub and writes two SVGs. That's all.
+</details>
+
+<details>
+<summary><b>What if the action doesn't run for a few days?</b></summary>
+
+Nothing is lost. The codling's whole life is replayed from your contribution history, starting on the day the first egg was laid (saved in `codling/state.json`). A missed run changes nothing.
+</details>
+
+<details>
+<summary><b>Can I bring a dead one back?</b></summary>
+
+No, it's gone. But your next contribution lays a new egg, and the generation counter goes up.
+</details>
+
+## 🗺️ Coming next
+
+- [ ] More species and rare variants
+- [ ] Night-owl mood if you commit at 3 a.m.
+- [ ] Hats and decorations you unlock with milestones
+- [ ] A wall of everyone's codlings
+
+Got an idea? [Open one here](https://github.com/BryanB-Dev/codling/issues/new?template=idea.yml). Pixel artists are very welcome.
+
+## 🛠️ Run it locally
 
 ```bash
 npm test
 npm run preview   # renders every stage and mood into examples/
 ```
 
-## Contributing
+<div align="center">
 
-New species, moods and pixel art are very welcome. Open an issue to share an idea, or show off your shiny. ✨
+<br>
 
-## License
+**If your codling made you smile, a ⭐ keeps the tank clean.**
 
-[MIT](LICENSE)
+[MIT](LICENSE) · made with 🐟 by [@BryanB-Dev](https://github.com/BryanB-Dev)
+
+</div>
