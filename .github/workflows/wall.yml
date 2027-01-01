@@ -76,7 +76,7 @@ jobs:
           path: site
       - name: Keep the note for the issue
         if: github.event_name == 'issues'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: wall-report
           path: |
